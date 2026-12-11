@@ -1,6 +1,6 @@
 /* FaceRace service worker — offline support + installability.
    Bump CACHE_VERSION whenever site files change so clients pick up the new build. */
-const CACHE_VERSION = "v13";
+const CACHE_VERSION = "v14";
 const CACHE_NAME = `facerace-${CACHE_VERSION}`;
 const PRECACHE = [
   "./",

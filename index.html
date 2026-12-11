@@ -934,7 +934,7 @@ input { font-family: inherit; }
   </div>
   <div class="countdown" id="countdown"><div class="cd-num" id="cdNum">3</div></div>
   <div class="finish-screen" id="finishScreen">
-    <div class="fs-title">Photo Finish</div>
+    <div class="fs-title">Finish Line</div>
     <div class="fs-sub" id="winnerHeadline">🏆 Winner!</div>
     <div class="podium" id="podium"></div>
     <div class="fs-h" id="tourH" style="display:none">🏆 Tournament standings</div>
@@ -3258,7 +3258,7 @@ const fbEmoji = ["⬛", "🟨", "🟩"];
 
 function dailyShareText(st) {
   const t = st.today;
-  return `FaceRace Daily #${t.day} ${t.won ? t.guesses.length : "X"}/${DAILY_TRIES} 🏁\n` + t.guesses.map(g => g.fb.map(v => fbEmoji[v]).join("")).join("\n") + "\nfaceraces.com";
+  return `Photo Finish #${t.day} ${t.won ? t.guesses.length : "X"}/${DAILY_TRIES} 🏁\n` + t.guesses.map(g => g.fb.map(v => fbEmoji[v]).join("")).join("\n") + "\nfaceraces.com";
 }
 async function shareDaily() {
   const text = dailyShareText(dailyState());
@@ -3379,7 +3379,7 @@ function computeAwards(res) {
   const rank = run => res.indexOf(run) + 1;
   if (n >= 2) {
     const m = res[1].crossT - res[0].crossT;
-    if (m < 0.4) add(res[0], "📸", "Photo Finish", `Won by just ${Math.max(m, 0.01).toFixed(2)}s`, m < 0.2 ? 95 : 65);
+    if (m < 0.4) add(res[0], "📸", "Nose Ahead", `Won by just ${Math.max(m, 0.01).toFixed(2)}s`, m < 0.2 ? 95 : 65);
   }
   if (n >= 3 && res[0].worst === 1 && res[0].leadT > 0) add(res[0], "👑", "Wire-to-Wire", "Led from start to finish", 70);
   { // one Comeback King at most, and only for a real fight back from deep in the pack
