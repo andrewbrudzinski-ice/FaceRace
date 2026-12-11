@@ -968,6 +968,26 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 function track(name, params) {
   try { if (typeof gtag === "function") gtag("event", name, params || {}); } catch {}
 }
+/* GA4 user properties — segment reports by how people use the site.
+   (Register these as custom dimensions in GA4: Admin → Custom definitions.) */
+function setUserProps() {
+  try {
+    const races = (JSON.parse(localStorage.getItem("pictureRace.history.v1")) || []).length;
+    const visits = (+localStorage.getItem("facerace.visits") || 0) + 1;
+    localStorage.setItem("facerace.visits", visits);
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    gtag("set", "user_properties", {
+      app_mode: standalone ? "installed" : "browser",
+      visit_bucket: visits === 1 ? "first" : visits < 4 ? "2-3" : "4+",
+      races_bucket: races === 0 ? "0" : races < 5 ? "1-4" : races < 20 ? "5-19" : "20+"
+    });
+  } catch {}
+}
+/* Fire an event only once per device (activation milestones). */
+function trackOnce(name, params) {
+  try { const k = "facerace.once." + name; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); } catch {}
+  track(name, params);
+}
 
 /* ===================== TOASTS ===================== */
 function toast(msg, ms = 2400) {
@@ -1082,7 +1102,7 @@ $("#themeBtn").onclick = () => {
 };
 
 /* ===================== HOW TO PLAY ===================== */
-$("#helpBtn").onclick = () => { $("#helpModal").classList.add("open"); beep(560, .05); };
+$("#helpBtn").onclick = () => { $("#helpModal").classList.add("open"); beep(560, .05); track("help_open"); };
 $("#helpClose").onclick = () => $("#helpModal").classList.remove("open");
 $("#helpModal").onclick = e => { if (e.target === $("#helpModal")) $("#helpModal").classList.remove("open"); };
 
@@ -1408,7 +1428,8 @@ $("#fileInput").onchange = async e => {
   if (!file) return;
   const target = e.target.dataset.target;
   const dataUrl = await resizeImage(file, 256);
-  if (target === "racer") { pendingImg = dataUrl; renderPreview(); }
+  if (target === "racer") { pendingImg = dataUrl; renderPreview(); track("photo_added", { target: "racer" }); trackOnce("first_photo"); }
+  else track("photo_added", { target: String(target || "other") });
   e.target.value = "";
 };
 
@@ -1607,6 +1628,7 @@ $$(".tab[data-view]").forEach(t => {
     $(`#view-${t.dataset.view}`).classList.add("active");
     if (t.dataset.view === "stats") renderStats();
     if (t.dataset.view === "history") renderHistory();
+    track("tab_view", { view: t.dataset.view });
   };
 });
 $("#raceTab").onclick = () => { racers.length >= 2 ? startRace() : toast("Add at least 2 racers to start a race."); };
@@ -2379,7 +2401,9 @@ function finalizeRace(){
   raceResults=results;
   lastAwards=computeAwards(rd.results);
   lastPredReport=evaluatePredictions(results);
-  track("race_finish",{racers:results.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration});
+  track("race_finish",{racers:results.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration,demo:demoMode,awards:lastAwards.length,predictions:lastPredReport.length,clip_available:!!clipRec});
+  lastAwards.forEach(a=>track("award_shown",{award:a.title}));
+  if(!demoMode)trackOnce("first_race_finished");
   // stats
   results.forEach((run,place)=>{
     run.racer.races=(run.racer.races||0)+1;
@@ -3183,14 +3207,14 @@ function buildLobby(){
       </div></button>`;
   }).join("");
   grid.querySelectorAll(".theme-card").forEach(c=>c.onclick=()=>{
-    settings.theme=c.dataset.th; saveSettings();
+    settings.theme=c.dataset.th; saveSettings(); track("theme_selected",{theme:c.dataset.th});
     grid.querySelectorAll(".theme-card").forEach(x=>x.classList.toggle("sel",x===c));
     syncSetupTheme(); beep(600,0.05);
   });
   // modes
   $("#lobbyModes").querySelectorAll("[data-mode]").forEach(b=>{
     b.classList.toggle("on",b.dataset.mode===(settings.raceMode||"normal"));
-    b.onclick=()=>{settings.raceMode=b.dataset.mode;saveSettings();
+    b.onclick=()=>{settings.raceMode=b.dataset.mode;saveSettings();track("mode_selected",{mode:b.dataset.mode});
       $("#lobbyModes").querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));
       $("#lobbyModeTag").textContent=RACE_MODES[settings.raceMode].tagline; beep(520,0.05);};
   });
@@ -3218,11 +3242,13 @@ function syncSetupTheme(){ /* Setup tab no longer shows a theme picker; the lobb
    ===================================================================== */
 function doStartRace(sameRace){
   $("#raceLobby").classList.remove("open");
-  track("race_start",{racers:racers.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration,events_on:settings.events,sound_on:settings.sound,same:!!sameRace});
+  track("race_start",{racers:racers.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration,events_on:settings.events,sound_on:settings.sound,same:!!sameRace,demo:demoMode,predictions:predictions.length});
+  if(!demoMode)trackOnce("first_race_started");
   launchRace(sameRace&&lastDescriptor?lastDescriptor:null);
 }
 function closeRace(){
   cancelAnimationFrame(raceRAF);
+  if(rd&&!rd.results)track("race_abandoned",{progress_pct:rd.running?Math.min(100,Math.round(rd.simT/rd.desc.dur*100)):0,theme:settings.theme,mode:settings.raceMode});
   if(rd)rd.running=false; rd=null;
   stopClipRecording(true); endDemo();
   audioStopTheme();
@@ -3479,6 +3505,7 @@ $("#spinBtn").onclick = () => {
       $("#pickerResult").innerHTML = `<img class="winner-pic" src="${avatarSrc(w)}"><div class="winner-name">🎉 ${escapeHtml(w.name)}</div>`;
       if (pickerPool.length > 2) $("#removeWinnerBtn").style.display = "";
       launchConfetti(3000); fanfare();
+      track("picker_result",{pool:pickerPool.length});
     }
   }
   requestAnimationFrame(spin);
@@ -3530,6 +3557,7 @@ document.addEventListener("keydown", e => {
 /* ===================== INIT ===================== */
 function init() {
   load();
+  setUserProps();
   migrateTheme();
   initTheme();
   initSettings();
