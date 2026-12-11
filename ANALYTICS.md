@@ -2,7 +2,7 @@
 
 Property: `G-1B5D1PR3MD`. Event parameters only appear in reports once registered as
 **custom dimensions** (GA4 → Admin → Custom definitions). Recommended: `theme`, `mode`,
-`view`, `award`, `progress_pct`, `demo`, `from`, `method`. Mark `first_race_finished`,
+`view`, `award`, `progress_pct`, `demo`, `from`, `method`, `rounds`, `round`, `of`. Mark `first_race_finished`,
 `challenge_accepted` and `app_installed` as **key events**.
 
 **User properties** (set on every visit): `app_mode` (browser/installed), `visit_bucket`
@@ -14,6 +14,7 @@ Property: `G-1B5D1PR3MD`. Event parameters only appear in reports once registere
 | Setup | `racer_added`, `racer_edited`, `photo_added`, `first_photo`, `preset_saved`, `preset_loaded` |
 | Racing | `race_lobby_open`, `theme_selected`, `mode_selected`, `race_start`, `first_race_started`, `race_abandoned`, `race_finish`, `first_race_finished`, `rematch`, `same_race` |
 | Fun layer | `prediction_made`, `prediction_result`, `award_shown` |
+| Tournament | `tournament_start` (rounds, racers), `tournament_round_finished` (round, of), `tournament_complete`, `tournament_quit` |
 | Sharing / growth | `challenge_share`, `challenge_accepted`, `share_result`, `share_clip`, `install_click`, `app_installed` |
 | Other tools | `picker_spin`, `picker_result`, `number_generated` |
 | Contact / settings | `contact_open`, `contact_send`, `appearance_toggle`, `duration_changed` |
