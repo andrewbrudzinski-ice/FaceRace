@@ -468,6 +468,43 @@ input { font-family: inherit; }
 .pred-row img { width: 28px; height: 28px; border-radius: 50%; }
 .pred-row .x { margin-left: auto; color: var(--muted); padding: 4px 8px; }
 .finish-screen > * { flex-shrink: 0; }
+.daily-card { width: 100%; text-align: left; display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin: 0 0 16px; border-radius: 20px; color: #2a1d00; background: linear-gradient(135deg,#ffd23f,#ff9f1c); box-shadow: 0 10px 28px rgba(255,159,28,.28); border: 0; }
+.daily-card .dc-ic { font-size: 30px; }
+.daily-card .dc-t { font-weight: 800; font-size: 15px; display: block; }
+.daily-card .dc-s { font-size: 12px; font-weight: 700; opacity: .8; display: block; margin-top: 2px; }
+.daily-card .dc-go { margin-left: auto; font-weight: 800; font-size: 20px; }
+.daily-card.done { background: linear-gradient(135deg,#34d97b,#1fa85e); color: #04210f; box-shadow: 0 10px 28px rgba(52,217,123,.22); }
+.daily-stage { position: fixed; inset: 0; z-index: 92; background: var(--bg); display: none; overflow-y: auto; padding: calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 28px); }
+.daily-stage.open { display: block; }
+.daily-wrap { max-width: 460px; margin: 0 auto; }
+.d-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.d-top h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.d-streak { font-weight: 800; font-size: 14px; color: var(--gold); }
+.d-how { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0 2px 10px; }
+.d-clue { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+.d-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 6px; }
+.d-head span { text-align: center; font-size: 10px; font-weight: 800; color: var(--muted); }
+.d-tile { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; background: var(--panel-2); border: 2px solid var(--line); padding: 0; }
+.d-tile img { width: 78%; height: 78%; border-radius: 50%; object-fit: cover; }
+.d-tile.g2 { background: #1f9d57; border-color: #34d97b; }
+.d-tile.g1 { background: #b98b0f; border-color: #ffd23f; }
+.d-tile.g0 { background: #2a2f4a; }
+.d-tile.empty { border-style: dashed; }
+.d-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+.d-chip { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--text); }
+.d-chip img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
+.d-chip:active { transform: scale(.93); }
+.d-chip.used { opacity: .25; pointer-events: none; }
+.d-result { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin: 12px 0; text-align: center; }
+.d-result h3 { margin: 0 0 6px; font-size: 20px; }
+.d-grid { font-size: 17px; line-height: 1.25; letter-spacing: 1px; margin: 10px 0; white-space: pre; }
+.d-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; text-align: center; }
+.d-stats b { display: block; font-size: 22px; }
+.d-stats span { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.d-dist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 700; }
+.d-dist div { display: flex; align-items: center; gap: 6px; }
+.d-dist i { display: block; height: 16px; min-width: 18px; border-radius: 4px; background: #34d97b; color: #04210f; font-style: normal; text-align: right; padding: 0 5px; font-size: 11px; line-height: 16px; }
+.d-count { font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 8px; }
 .fmt-btn[data-rounds].on { background: linear-gradient(135deg,#ffd23f,#ff9f1c); color: #2a1d00; border-color: transparent; }
 .tour-row .tour-pts { margin-left: auto; font-weight: 800; font-size: 18px; color: var(--gold); text-align: right; line-height: 1.1; }
 .tour-row .tour-pts small { display: block; font-size: 11px; color: #34d97b; font-weight: 700; }
@@ -632,6 +669,7 @@ input { font-family: inherit; }
 
   <!-- SETUP VIEW -->
   <section class="view active" id="view-setup">
+    <button class="daily-card" id="dailyCard"><span class="dc-ic">📅</span><span><span class="dc-t" id="dailyCardT">Daily Photo Finish</span><span class="dc-s" id="dailyCardS">Solve today's finishing order</span></span><span class="dc-go">›</span></button>
     <div class="bar">
       <h2>Your racers</h2>
       <span class="count-pill" id="countPill">0 / 20</span>
@@ -915,6 +953,9 @@ input { font-family: inherit; }
     </div>
   </div>
 </div>
+
+<!-- DAILY STAGE -->
+<div class="daily-stage" id="dailyStage"><div class="daily-wrap" id="dailyBody"></div></div>
 
 <!-- PICKER STAGE -->
 <div class="picker-stage" id="pickerStage">
@@ -1209,10 +1250,11 @@ async function offerChallengeFromUrl() {
 }
 
 /* ===================== DEMO RACE (no photos needed) ===================== */
-let demoMode = false;
+let demoMode = false, dailyMode = false, demoBackup = null, demoPrevTheme = null;
 function startDemoRace() {
   if (racers.length) return;
   const sample = [["Rocket","🚀"],["Taco","🌮"],["Ghost","👻"],["Pizza","🍕"],["Robot","🤖"],["Duck","🦆"]];
+  demoBackup = racers;
   racers = sample.map(([name, emoji]) => ({ id: uid(), name, img: null, emoji, wins: 0, podiums: 0, races: 0 }));
   demoMode = true;
   track("demo_race");
@@ -1225,8 +1267,9 @@ function startDemoRace() {
 let demoPrevDuration = null;
 function endDemo() {
   if (!demoMode) return;
-  demoMode = false;
-  racers = [];
+  demoMode = false; dailyMode = false;
+  racers = demoBackup || []; demoBackup = null;
+  if (demoPrevTheme) { settings.theme = demoPrevTheme; demoPrevTheme = null; }
   if (demoPrevDuration != null) settings.duration = demoPrevDuration;
   demoPrevDuration = null;
 }
@@ -2419,7 +2462,7 @@ function finalizeRace(){
   const results=rd.results.map(run=>({racer:run.racer}));
   raceResults=results;
   if(tournament&&!demoMode)tourRecord(results);
-  lastAwards=computeAwards(rd.results);
+  lastAwards=dailyMode?[]:computeAwards(rd.results);
   lastPredReport=evaluatePredictions(results);
   track("race_finish",{racers:results.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration,demo:demoMode,awards:lastAwards.length,predictions:lastPredReport.length,clip_available:!!clipRec});
   lastAwards.forEach(a=>track("award_shown",{award:a.title}));
@@ -3161,6 +3204,163 @@ function renderTourPanel() {
   }
 }
 
+/* ===================== DAILY PHOTO FINISH =====================
+   A Wordle-style deduction puzzle: 8 racers, 6 guesses to find the finishing order.
+   Everything that decides the answer goes through DailyAPI so a server can take over
+   later (see DAILY_BACKEND.md): the page would then only ever receive the feedback
+   for a guess, and the full race (which contains the answer) only after the game ends. */
+const DAILY_KEY = "facerace.daily.v1", DAILY_EPOCH = Date.UTC(2026, 11, 11), DAILY_N = 8, DAILY_TRIES = 6;
+const DAILY_POOL = [["Rocket","🚀"],["Taco","🌮"],["Ghost","👻"],["Pizza","🍕"],["Robot","🤖"],["Duck","🦆"],["Fox","🦊"],["Panda","🐼"],["Frog","🐸"],["Unicorn","🦄"],["Dino","🦖"],["Octopus","🐙"],["Penguin","🐧"],["Donut","🍩"],["Alien","👽"],["Banana","🍌"],["Cactus","🌵"],["Crab","🦀"],["Llama","🦙"],["Burger","🍔"],["Wizard","🧙"],["Ninja","🥷"],["Pumpkin","🎃"],["Cat","🐱"]];
+const dailyDay = () => Math.max(1, Math.floor((Date.now() - DAILY_EPOCH) / 864e5) + 1);
+const dailyNextMs = () => DAILY_EPOCH + dailyDay() * 864e5 - Date.now();
+
+function dailyBuildLocal(day) {
+  const seed = (Math.imul(day, 2654435761) ^ 0x5bd1e995) >>> 0;
+  const rng = mulberry32(seed ^ 0xA5A5A5);
+  const pool = DAILY_POOL.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const cast = pool.slice(0, DAILY_N).map(([name, emoji]) => ({ id: "d-" + name.toLowerCase(), name, img: null, emoji, wins: 0, podiums: 0, races: 0 }));
+  const theme = THEME_ORDER[day % THEME_ORDER.length];
+  const desc = () => buildRace(seed, DAILY_N, { duration: 15, mode: "normal", theme, eventsOn: true });
+  const order = desc().order.map(i => cast[i].id);          // winner first
+  const crng = mulberry32(seed ^ 0x77777), ri = (crng() * DAILY_N) | 0, pos = order.indexOf(cast[ri].id);
+  const clue = `${cast[ri].name} finishes in the ${pos < DAILY_N / 2 ? "top" : "bottom"} half.`;
+  return { day, cast, theme, clue, order, desc };
+}
+/* The only place that knows the answer. Swap these three for fetch() calls to a server later. */
+const DailyAPI = {
+  _p: null,
+  async getPuzzle() { const d = dailyDay(); if (!this._p || this._p.day !== d) this._p = dailyBuildLocal(d); const { day, cast, theme, clue } = this._p; return { day, cast, theme, clue }; },
+  async score(guessIds) {            // → [2 = right place, 1 = one spot off, 0 = further]
+    const a = this._p.order;
+    return guessIds.map((id, i) => id === a[i] ? 2 : Math.abs(a.indexOf(id) - i) === 1 ? 1 : 0);
+  },
+  async reveal() { return { order: this._p.order, desc: this._p.desc() }; }  // server: only after the game is over
+};
+
+function dailyLoad() { try { return JSON.parse(localStorage.getItem(DAILY_KEY)) || {}; } catch { return {}; } }
+function dailySave(st) { try { localStorage.setItem(DAILY_KEY, JSON.stringify(st)); } catch {} }
+function dailyState() {
+  const st = dailyLoad(), day = dailyDay();
+  st.streak ||= 0; st.best ||= 0; st.played ||= 0; st.wins ||= 0; st.lastWin ||= 0; st.dist ||= [0, 0, 0, 0, 0, 0];
+  if (!st.today || st.today.day !== day) st.today = { day, guesses: [], done: false, won: false };
+  return st;
+}
+const dailyStreak = st => (st.lastWin >= dailyDay() - 1 ? st.streak : 0);
+let dailyP = null, dailyPick = null, dailyTimer = null;
+const fbEmoji = ["⬛", "🟨", "🟩"];
+
+function dailyShareText(st) {
+  const t = st.today;
+  return `FaceRace Daily #${t.day} ${t.won ? t.guesses.length : "X"}/${DAILY_TRIES} 🏁\n` + t.guesses.map(g => g.fb.map(v => fbEmoji[v]).join("")).join("\n") + "\nfaceraces.com";
+}
+async function shareDaily() {
+  const text = dailyShareText(dailyState());
+  track("daily_share");
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch {} }
+  try { await navigator.clipboard.writeText(text); toast("Result copied — paste it anywhere!"); }
+  catch { await uiAlert(text, "Copy your result"); }
+}
+function updateDailyCard() {
+  const st = dailyState(), c = $("#dailyCard"); if (!c) return;
+  const streak = dailyStreak(st);
+  $("#dailyCardT").textContent = `Daily Photo Finish #${st.today.day}`;
+  c.classList.toggle("done", st.today.done);
+  $("#dailyCardS").textContent = st.today.done
+    ? (st.today.won ? `✅ Solved in ${st.today.guesses.length}/${DAILY_TRIES}` : "Better luck tomorrow") + (streak ? ` · 🔥 ${streak}` : "") + " — see your result"
+    : `Solve today's finishing order${streak ? " · 🔥 " + streak + " day streak" : ""}`;
+}
+const dailyAvatar = id => { const r = dailyP.cast.find(c => c.id === id); return r ? avatarSrc(r) : ""; };
+
+async function openDaily() {
+  track("daily_open");
+  dailyP = await DailyAPI.getPuzzle();
+  dailyPick = null;
+  if (dailyState().today.done) dailyP.order = (await DailyAPI.reveal()).order;
+  $("#dailyStage").classList.add("open");
+  renderDaily();
+  clearInterval(dailyTimer);
+  dailyTimer = setInterval(() => {
+    if (!$("#dailyStage").classList.contains("open")) { clearInterval(dailyTimer); return; }
+    const el = $("#dailyCount"); if (el) el.textContent = fmtCountdown(dailyNextMs());
+    if (dailyNextMs() <= 0 || dailyP.day !== dailyDay()) { closeDaily(); }
+  }, 1000);
+}
+function closeDaily() { $("#dailyStage").classList.remove("open"); clearInterval(dailyTimer); updateDailyCard(); }
+function fmtCountdown(ms) { ms = Math.max(0, ms); const h = (ms / 36e5) | 0, m = ((ms % 36e5) / 6e4) | 0, s = ((ms % 6e4) / 1e3) | 0; return [h, m, s].map(v => String(v).padStart(2, "0")).join(":"); }
+
+function renderDaily() {
+  const st = dailyState(), t = st.today, streak = dailyStreak(st);
+  const row = g => `<div class="d-row">${g.ids.map((id, i) => `<div class="d-tile g${g.fb[i]}"><img src="${dailyAvatar(id)}" alt=""></div>`).join("")}</div>`;
+  let h = `<div class="d-top"><button class="icon-btn" id="dailyClose" aria-label="Close">✕</button><h2>📅 Daily Photo Finish #${t.day}</h2><div class="d-streak">🔥 ${streak}</div></div>
+    <p class="d-how">Put all ${DAILY_N} racers in the order you think they'll finish. 🟩 right place · 🟨 one spot off · ⬛ further away. You have ${DAILY_TRIES} guesses.</p>
+    <div class="d-clue">💡 Today's clue: ${escapeHtml(dailyP.clue)}</div>
+    <div class="d-row d-head">${Array.from({ length: DAILY_N }, (_, i) => `<span>${i === 0 ? "🏆" : i + 1}</span>`).join("")}</div>
+    ${t.guesses.map(row).join("")}`;
+
+  if (!t.done) {
+    if (!dailyPick) { const last = t.guesses[t.guesses.length - 1]; dailyPick = Array.from({ length: DAILY_N }, (_, i) => last && last.fb[i] === 2 ? last.ids[i] : null); }
+    const used = new Set(dailyPick.filter(Boolean));
+    const full = dailyPick.every(Boolean);
+    h += `<div class="d-row" id="dailySlots" style="margin-top:10px">${dailyPick.map((id, i) => `<button class="d-tile ${id ? "" : "empty"}" data-slot="${i}" aria-label="Slot ${i + 1}">${id ? `<img src="${dailyAvatar(id)}" alt="">` : ""}</button>`).join("")}</div>
+      <div class="d-tray">${dailyP.cast.map(c => `<button class="d-chip ${used.has(c.id) ? "used" : ""}" data-id="${c.id}"><img src="${avatarSrc(c)}" alt="">${escapeHtml(c.name)}</button>`).join("")}</div>
+      <button class="btn primary lg full" id="dailySubmit" ${full ? "" : "disabled style=\"opacity:.45\""}>Lock in guess ${t.guesses.length + 1}/${DAILY_TRIES}</button>`;
+  } else {
+    const dist = st.dist, mx = Math.max(1, ...dist);
+    h += `<div class="d-result"><h3>${t.won ? `🎉 Solved in ${t.guesses.length}/${DAILY_TRIES}!` : "😅 Not today"}</h3>
+      ${t.won ? "" : `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">The real finishing order:</div><div class="d-row">${dailyP.order.map(id => `<div class="d-tile g2"><img src="${dailyAvatar(id)}" alt=""></div>`).join("")}</div>`}
+      <div class="d-grid">${t.guesses.map(g => g.fb.map(v => fbEmoji[v]).join("")).join("\n")}</div>
+      <button class="btn primary lg full" id="dailyShare">📋 Share result</button>
+      <button class="btn teal lg full" id="dailyWatch" style="margin-top:10px">▶ Watch the real race</button>
+      <div class="d-stats"><div><b>${st.played}</b><span>Played</span></div><div><b>${st.played ? Math.round(st.wins / st.played * 100) : 0}%</b><span>Win rate</span></div><div><b>${streak}</b><span>Streak</span></div><div><b>${st.best}</b><span>Best</span></div></div>
+      <div class="d-dist">${dist.map((v, i) => `<div><span style="width:12px">${i + 1}</span><i style="width:${Math.max(8, v / mx * 100)}%">${v}</i></div>`).join("")}</div>
+      <div class="d-count">Next race in <b id="dailyCount">${fmtCountdown(dailyNextMs())}</b></div></div>`;
+  }
+  $("#dailyBody").innerHTML = h;
+  $("#dailyClose").onclick = closeDaily;
+  if (!t.done) {
+    $("#dailyBody").querySelectorAll(".d-chip").forEach(b => b.onclick = () => {
+      const i = dailyPick.indexOf(null); if (i < 0) return;
+      dailyPick[i] = b.dataset.id; beep(560, .04); renderDaily();
+    });
+    $("#dailyBody").querySelectorAll("[data-slot]").forEach(b => b.onclick = () => { const i = +b.dataset.slot; if (dailyPick[i]) { dailyPick[i] = null; renderDaily(); } });
+    $("#dailySubmit").onclick = submitDaily;
+  } else {
+    $("#dailyShare").onclick = shareDaily;
+    $("#dailyWatch").onclick = watchDailyRace;
+  }
+}
+async function submitDaily() {
+  if (!dailyPick || !dailyPick.every(Boolean)) return;
+  const st = dailyState(), t = st.today, ids = dailyPick.slice();
+  const fb = await DailyAPI.score(ids);
+  t.guesses.push({ ids, fb });
+  const won = fb.every(v => v === 2);
+  track("daily_guess", { n: t.guesses.length, greens: fb.filter(v => v === 2).length });
+  if (won || t.guesses.length >= DAILY_TRIES) {
+    t.done = true; t.won = won;
+    st.played++;
+    if (won) { st.wins++; st.dist[t.guesses.length - 1]++; st.streak = st.lastWin === t.day - 1 ? st.streak + 1 : 1; st.lastWin = t.day; st.best = Math.max(st.best, st.streak); }
+    else st.streak = 0;
+    const rv = await DailyAPI.reveal(); dailyP.order = rv.order;
+    track("daily_complete", { won, guesses: t.guesses.length, streak: st.streak });
+    if (won) { beep(880, .1); launchConfetti(2600); } else beep(220, .2);
+  } else beep(640, .06);
+  dailySave(st); dailyPick = null; updateDailyCard(); renderDaily();
+  $("#dailyStage").scrollTop = 0;
+}
+async function watchDailyRace() {
+  if (demoMode) return;
+  const rv = await DailyAPI.reveal();
+  track("daily_reveal_watch");
+  closeDaily();
+  demoBackup = racers; racers = dailyP.cast; demoMode = dailyMode = true;
+  demoPrevDuration = settings.duration; demoPrevTheme = settings.theme;
+  settings.duration = 15; settings.theme = dailyP.theme;
+  launchRace(rv.desc);
+}
+$("#dailyCard").onclick = openDaily;
+
 /* ===================== AWARDS & PREDICTIONS ===================== */
 const ordn = n => { const v = n % 100; return n + ((v >= 11 && v <= 13) ? "th" : ({1:"st",2:"nd",3:"rd"}[n % 10] || "th")); };
 function computeAwards(res) {
@@ -3266,6 +3466,9 @@ function showFinish(results){
   $("#rematchBtn").textContent="🔁 Race again"; $("#sameRaceBtn").style.display="";
   renderAwardsAndPreds();
   renderTourPanel();
+  $("#challengeBtn").style.display=dailyMode?"none":""; $("#shareBtn").style.display=dailyMode?"none":"";
+  if(dailyMode){ $("#rematchBtn").textContent="📋 Share my result"; $("#sameRaceBtn").style.display="none"; $("#finishClose").textContent="Back to Daily"; }
+  else $("#finishClose").textContent="Back to setup";
   fs.scrollTop=0;
   fs.classList.add("show");
   launchConfetti(tournament&&tournament.done&&!demoMode?7500:4200);
@@ -3347,12 +3550,13 @@ function closeRace(){
   cancelAnimationFrame(raceRAF);
   if(rd&&!rd.results)track("race_abandoned",{progress_pct:rd.running?Math.min(100,Math.round(rd.simT/rd.desc.dur*100)):0,theme:settings.theme,mode:settings.raceMode});
   if(rd)rd.running=false; rd=null;
-  stopClipRecording(true); endDemo();
+  stopClipRecording(true); const wasDaily = dailyMode; endDemo();
   audioStopTheme();
   $("#raceStage").classList.remove("open");
   $("#finishScreen").classList.remove("show");
   document.querySelector('meta[name=theme-color]').setAttribute("content","#0b0e1a");
   renderRacers();
+  if(wasDaily)openDaily();
 }
 function wireRaceUI(){
   $("#setupRaceBtn").onclick=()=>startRace();
@@ -3362,6 +3566,7 @@ function wireRaceUI(){
     const grid=$("#lobbyThemes"); const sel=grid.querySelector(".theme-card.sel"); if(sel)sel.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"}); beep(720,0.06); toast(`🎲 ${THEMES[settings.theme].name}`); };
   setSwitch("#lobbySound",settings.sound,v=>{settings.sound=v;saveSettings();setSwitch2("#soundSwitch",v);});
   $("#rematchBtn").onclick=()=>{
+    if(dailyMode){ shareDaily(); return; }
     if(tournament&&!demoMode){
       if(tournament.done){ tourPick=tournament.rounds; const keep=settings.theme; tourEnd(); settings.theme=keep; tourStart(); }
       else tourPrepareRound();
@@ -3668,6 +3873,7 @@ function init() {
   wireRaceUI();
   renderRacers();
   renderPresets();
+  updateDailyCard();
   offerChallengeFromUrl();
   // unlock audio on first touch
   document.body.addEventListener("touchstart", () => ac(), { once: true });
