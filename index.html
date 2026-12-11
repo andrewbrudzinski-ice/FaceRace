@@ -473,6 +473,11 @@ input { font-family: inherit; }
 .daily-card .dc-t { font-weight: 800; font-size: 15px; display: block; }
 .daily-card .dc-s { font-size: 12px; font-weight: 700; opacity: .8; display: block; margin-top: 2px; }
 .daily-card .dc-go { margin-left: auto; font-weight: 800; font-size: 20px; }
+.daily-card { position: relative; }
+.daily-card.new { animation: dcPulse 2.2s ease-in-out infinite; }
+@keyframes dcPulse { 0%,100% { box-shadow: 0 10px 28px rgba(255,159,28,.28); transform: scale(1); } 50% { box-shadow: 0 10px 36px rgba(255,159,28,.7), 0 0 0 5px rgba(255,210,63,.22); transform: scale(1.015); } }
+@media (prefers-reduced-motion: reduce) { .daily-card.new { animation: none; } }
+.dc-badge { position: absolute; top: -7px; right: 10px; background: #ff3d71; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .6px; padding: 3px 8px; border-radius: 999px; box-shadow: 0 4px 12px rgba(255,61,113,.5); }
 .daily-card.done { background: linear-gradient(135deg,#34d97b,#1fa85e); color: #04210f; box-shadow: 0 10px 28px rgba(52,217,123,.22); }
 .daily-stage { position: fixed; inset: 0; z-index: 92; background: var(--bg); display: none; overflow-y: auto; padding: calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 28px); }
 .daily-stage.open { display: block; }
@@ -669,7 +674,7 @@ input { font-family: inherit; }
 
   <!-- SETUP VIEW -->
   <section class="view active" id="view-setup">
-    <button class="daily-card" id="dailyCard"><span class="dc-ic">📅</span><span><span class="dc-t" id="dailyCardT">Daily Photo Finish</span><span class="dc-s" id="dailyCardS">Solve today's finishing order</span></span><span class="dc-go">›</span></button>
+    <button class="daily-card" id="dailyCard"><span class="dc-ic">📅</span><span><span class="dc-t" id="dailyCardT">Daily Photo Finish</span><span class="dc-s" id="dailyCardS">Solve today's finishing order</span></span><span class="dc-go">›</span><span class="dc-badge" id="dailyBadge">NEW</span></button>
     <div class="bar">
       <h2>Your racers</h2>
       <span class="count-pill" id="countPill">0 / 20</span>
@@ -929,7 +934,7 @@ input { font-family: inherit; }
   </div>
   <div class="countdown" id="countdown"><div class="cd-num" id="cdNum">3</div></div>
   <div class="finish-screen" id="finishScreen">
-    <div class="fs-title">Photo Finish</div>
+    <div class="fs-title">Finish Line</div>
     <div class="fs-sub" id="winnerHeadline">🏆 Winner!</div>
     <div class="podium" id="podium"></div>
     <div class="fs-h" id="tourH" style="display:none">🏆 Tournament standings</div>
@@ -940,6 +945,7 @@ input { font-family: inherit; }
     <div class="awards" id="predReport"></div>
     <div class="full-results" id="fullResults"></div>
     <div class="finish-actions">
+      <button class="daily-card" id="finishDaily" style="display:none;margin:0 0 4px"><span class="dc-ic">📅</span><span><span class="dc-t">Try today's Daily Photo Finish</span><span class="dc-s">Crack the finishing order in 6 guesses</span></span><span class="dc-go">›</span></button>
       <button class="btn primary lg full" id="challengeBtn">🔗 Challenge a friend</button>
       <div class="row2">
         <button class="btn teal lg" id="rematchBtn">🔁 Race again</button>
@@ -3252,7 +3258,7 @@ const fbEmoji = ["⬛", "🟨", "🟩"];
 
 function dailyShareText(st) {
   const t = st.today;
-  return `FaceRace Daily #${t.day} ${t.won ? t.guesses.length : "X"}/${DAILY_TRIES} 🏁\n` + t.guesses.map(g => g.fb.map(v => fbEmoji[v]).join("")).join("\n") + "\nfaceraces.com";
+  return `Photo Finish #${t.day} ${t.won ? t.guesses.length : "X"}/${DAILY_TRIES} 🏁\n` + t.guesses.map(g => g.fb.map(v => fbEmoji[v]).join("")).join("\n") + "\nfaceraces.com";
 }
 async function shareDaily() {
   const text = dailyShareText(dailyState());
@@ -3266,6 +3272,10 @@ function updateDailyCard() {
   const streak = dailyStreak(st);
   $("#dailyCardT").textContent = `Daily Photo Finish #${st.today.day}`;
   c.classList.toggle("done", st.today.done);
+  c.classList.toggle("new", !st.today.done);
+  const tries = st.today.guesses.length, bd = $("#dailyBadge");
+  bd.style.display = st.today.done ? "none" : "";
+  bd.textContent = tries ? `${tries}/${DAILY_TRIES}` : "NEW";
   $("#dailyCardS").textContent = st.today.done
     ? (st.today.won ? `✅ Solved in ${st.today.guesses.length}/${DAILY_TRIES}` : "Better luck tomorrow") + (streak ? ` · 🔥 ${streak}` : "") + " — see your result"
     : `Solve today's finishing order${streak ? " · 🔥 " + streak + " day streak" : ""}`;
@@ -3369,7 +3379,7 @@ function computeAwards(res) {
   const rank = run => res.indexOf(run) + 1;
   if (n >= 2) {
     const m = res[1].crossT - res[0].crossT;
-    if (m < 0.4) add(res[0], "📸", "Photo Finish", `Won by just ${Math.max(m, 0.01).toFixed(2)}s`, m < 0.2 ? 95 : 65);
+    if (m < 0.4) add(res[0], "📸", "Nose Ahead", `Won by just ${Math.max(m, 0.01).toFixed(2)}s`, m < 0.2 ? 95 : 65);
   }
   if (n >= 3 && res[0].worst === 1 && res[0].leadT > 0) add(res[0], "👑", "Wire-to-Wire", "Led from start to finish", 70);
   { // one Comeback King at most, and only for a real fight back from deep in the pack
@@ -3469,6 +3479,7 @@ function showFinish(results){
   $("#challengeBtn").style.display=dailyMode?"none":""; $("#shareBtn").style.display=dailyMode?"none":"";
   if(dailyMode){ $("#rematchBtn").textContent="📋 Share my result"; $("#sameRaceBtn").style.display="none"; $("#finishClose").textContent="Back to Daily"; }
   else $("#finishClose").textContent="Back to setup";
+  { const showDaily=!dailyMode&&!dailyState().today.done; $("#finishDaily").style.display=showDaily?"":"none"; if(showDaily)track("daily_prompt_shown"); }
   fs.scrollTop=0;
   fs.classList.add("show");
   launchConfetti(tournament&&tournament.done&&!demoMode?7500:4200);
@@ -3576,6 +3587,7 @@ function wireRaceUI(){
   $("#sameRaceBtn").onclick=()=>{track("same_race");$("#raceStage").classList.remove("open");setTimeout(()=>launchRace(lastDescriptor),120);};
   $("#challengeBtn").onclick=()=>shareChallenge(null,"finish");
   $("#finishClose").onclick=closeRace;
+  $("#finishDaily").onclick=()=>{ track("daily_prompt_click"); closeRace(); openDaily(); };
   $("#clipBtn").onclick=saveClip;
   $("#raceClose").onclick=closeRace;
   addEventListener("resize",()=>{ if(rd){sizeRaceCanvas(); if(!rd.running)drawFrame(0);} });

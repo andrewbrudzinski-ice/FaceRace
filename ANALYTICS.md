@@ -14,7 +14,7 @@ Property: `G-1B5D1PR3MD`. Event parameters only appear in reports once registere
 | Setup | `racer_added`, `racer_edited`, `photo_added`, `first_photo`, `preset_saved`, `preset_loaded` |
 | Racing | `race_lobby_open`, `theme_selected`, `mode_selected`, `race_start`, `first_race_started`, `race_abandoned`, `race_finish`, `first_race_finished`, `rematch`, `same_race` |
 | Fun layer | `prediction_made`, `prediction_result`, `award_shown` |
-| Daily puzzle | `daily_open`, `daily_guess` (n, greens), `daily_complete` (won, guesses, streak), `daily_reveal_watch`, `daily_share` |
+| Daily puzzle | `daily_prompt_shown`, `daily_prompt_click`, `daily_open`, `daily_guess` (n, greens), `daily_complete` (won, guesses, streak), `daily_reveal_watch`, `daily_share` |
 | Tournament | `tournament_start` (rounds, racers), `tournament_round_finished` (round, of), `tournament_complete`, `tournament_quit` |
 | Sharing / growth | `challenge_share`, `challenge_accepted`, `share_result`, `share_clip`, `install_click`, `app_installed` |
 | Other tools | `picker_spin`, `picker_result`, `number_generated` |
