@@ -3361,6 +3361,24 @@ async function watchDailyRace() {
 }
 $("#dailyCard").onclick = openDaily;
 
+/* Once-a-day pop-up on arrival so the daily puzzle is the first thing people see. */
+async function maybeDailyPopup() {
+  const st = dailyState(), day = dailyDay();
+  if (st.today.done) return;
+  try { if (localStorage.getItem("facerace.dailyPopup") === String(day)) return; localStorage.setItem("facerace.dailyPopup", String(day)); } catch {}
+  if (document.querySelector(".modal-bg.open")) return;      // never stack on another dialog
+  const streak = dailyStreak(st), tries = st.today.guesses.length;
+  track("daily_popup_shown");
+  const choice = await dialog({
+    title: `📅 Daily Photo Finish #${day}`,
+    message: (tries ? `You're ${tries} guess${tries > 1 ? "es" : ""} in — finish today's puzzle!` : "Can you work out today's finishing order in 6 guesses? New puzzle every day.") + (streak ? `\n🔥 ${streak} day streak — keep it alive!` : ""),
+    cancelValue: "later",
+    buttons: [{ label: tries ? "▶ Keep playing" : "▶ Play today's puzzle", value: "play", variant: "primary" }, { label: "Maybe later", value: "later", variant: "ghost" }]
+  });
+  track(choice === "play" ? "daily_popup_play" : "daily_popup_dismiss");
+  if (choice === "play") openDaily();
+}
+
 /* ===================== AWARDS & PREDICTIONS ===================== */
 const ordn = n => { const v = n % 100; return n + ((v >= 11 && v <= 13) ? "th" : ({1:"st",2:"nd",3:"rd"}[n % 10] || "th")); };
 function computeAwards(res) {
@@ -3874,7 +3892,9 @@ function init() {
   renderRacers();
   renderPresets();
   updateDailyCard();
+  const cameFromChallenge = new URLSearchParams(location.search).has("c");
   offerChallengeFromUrl();
+  if (!cameFromChallenge) setTimeout(maybeDailyPopup, 700);
   // unlock audio on first touch
   document.body.addEventListener("touchstart", () => ac(), { once: true });
   document.body.addEventListener("click", () => ac(), { once: true });
