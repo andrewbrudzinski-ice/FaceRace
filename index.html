@@ -130,7 +130,7 @@ input { font-family: inherit; }
 .brand h1 {
   font-size: 23px; font-weight: 800; letter-spacing: -.5px; margin: 0; line-height: 1;
 }
-.brand .tag { font-size: 11px; color: var(--muted); letter-spacing: 2.5px; text-transform: uppercase; font-weight: 700; }
+.brand .tag { font-size: 11px; color: var(--muted); letter-spacing: 1.6px; white-space: nowrap; text-transform: uppercase; font-weight: 700; }
 .icon-btn {
   width: 44px; height: 44px; border-radius: 14px; background: var(--panel);
   display: grid; place-items: center; font-size: 20px; border: 1px solid var(--line);
@@ -217,6 +217,7 @@ input { font-family: inherit; }
 }
 .add-card .plus { font-size: 30px; line-height: 1; }
 .add-card:active { transform: scale(.96); }
+.add-card.first { border-color: var(--accent, #ff3d71); color: var(--text); background: var(--panel); }
 
 .empty {
   text-align: center; padding: 50px 20px; color: var(--muted);
@@ -451,6 +452,7 @@ input { font-family: inherit; }
 .pod-col.p3 .pod-base { height: 44px; background: linear-gradient(180deg, var(--bronze), #b06a30); }
 .full-results { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 8px; margin-bottom: 18px; }
 .res-row { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 12px; animation: fade .4s both; }
+.full-results { max-height: 30vh; overflow-y: auto; }
 .res-row + .res-row { border-top: 1px solid var(--line); }
 .res-row .rank { width: 24px; font-weight: 800; font-size: 14px; color: var(--muted); text-align: center; }
 .res-row img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); }
@@ -619,6 +621,7 @@ input { font-family: inherit; }
       <button class="btn ghost" id="clearBtn">🗑 Clear</button>
     </div>
     <div class="racers" id="racerGrid"></div>
+    <button class="btn primary lg full" id="raceCta" style="display:none;margin-top:16px">🚦 Race these racers</button>
 
     <div class="presets" id="presetsPanel" style="display:none">
       <div class="bar" style="margin:22px 0 12px">
@@ -705,7 +708,7 @@ input { font-family: inherit; }
   <section class="view" id="view-number">
     <div class="bar"><h2>Random number</h2></div>
     <div class="num-panel">
-      <div class="num-result" id="numResult">—</div>
+      <div class="num-result" id="numResult">?</div>
       <div class="num-range">
         <label>Min<input class="text-input" id="numMin" type="number" inputmode="numeric" value="1"></label>
         <label>Max<input class="text-input" id="numMax" type="number" inputmode="numeric" value="100"></label>
@@ -1229,7 +1232,7 @@ function renderRacers() {
     const avatar = r.img
       ? `<img class="avatar" src="${r.img}" alt="${escapeHtml(r.name)}">`
       : `<div class="avatar ph">${escapeHtml(r.emoji || "🏃")}</div>`;
-    const rec = r.races > 0 ? `${r.wins}W · ${r.podiums}🏅` : "New";
+    const rec = r.races > 0 ? `${r.wins} win${r.wins === 1 ? "" : "s"}` : "New";
     card.innerHTML = `
       <button class="x" data-del="${r.id}" aria-label="Remove ${escapeHtml(r.name)}">×</button>
       ${avatar}
@@ -1245,11 +1248,17 @@ function renderRacers() {
 
   if (racers.length < 20) {
     const add = document.createElement("div");
-    add.className = "add-card";
+    add.className = "add-card" + (racers.length === 0 ? " first" : "");
     add.innerHTML = `<div class="plus">+</div>Add racer`;
     add.onclick = () => openEdit(null);
     grid.appendChild(add);
   }
+  const qr = document.querySelector("#view-setup .quick-row");
+  if (qr) qr.style.display = racers.length ? "" : "none";
+  const cta = $("#raceCta");
+  cta.style.display = racers.length >= 2 ? "" : "none";
+  cta.textContent = `🚦 Race ${racers.length} racers`;
+  cta.onclick = () => startRace();
   updateRaceBtn();
 }
 
@@ -3294,6 +3303,19 @@ function drawWheel() {
       wctx.lineWidth = 4; wctx.strokeStyle = "#fff"; wctx.stroke(); wctx.clip();
       wctx.drawImage(im, ix - ar, iy - ar, ar * 2, ar * 2); wctx.restore();
     }
+    // name, running along the slice toward the hub
+    const fs = Math.min(28, R * seg * 0.3);
+    if (fs >= 12) {
+      let nm = String(pickerPool[i].name || "");
+      wctx.save(); wctx.translate(cx, cy); wctx.rotate(mid);
+      wctx.font = `800 ${fs}px sans-serif`; wctx.textBaseline = "middle"; wctx.textAlign = "left";
+      const maxW = R * 0.30 - 0;
+      while (nm.length > 1 && wctx.measureText(nm).width > maxW) nm = nm.slice(0, -1);
+      if (nm !== pickerPool[i].name) nm = nm.slice(0, -1) + "…";
+      wctx.fillStyle = "rgba(0,0,0,.55)"; wctx.fillText(nm, R * 0.22 + 1.5, 1.5);
+      wctx.fillStyle = "#fff"; wctx.fillText(nm, R * 0.22, 0);
+      wctx.restore();
+    }
   }
 }
 
@@ -3345,6 +3367,7 @@ $("#removeWinnerBtn").onclick = () => {
 };
 
 /* ===================== RANDOM NUMBER GENERATOR ===================== */
+let numRolling = false;
 $("#genNumBtn").onclick = () => {
   let lo = Math.round(parseFloat($("#numMin").value));
   let hi = Math.round(parseFloat($("#numMax").value));
@@ -3352,10 +3375,20 @@ $("#genNumBtn").onclick = () => {
   if (lo > hi) { [lo, hi] = [hi, lo]; $("#numMin").value = lo; $("#numMax").value = hi; }
   const pick = lo + Math.floor(Math.random() * (hi - lo + 1));
   const el = $("#numResult");
-  el.textContent = pick;
-  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
-  beep(720, .06); beep(960, .08);
   track("number_generated", { min: lo, max: hi });
+  if (numRolling) return;
+  numRolling = true;
+  let ticks = 0;
+  const roll = setInterval(() => {
+    el.textContent = lo + Math.floor(Math.random() * (hi - lo + 1));
+    if (ticks++ % 3 === 0) beep(500 + ticks * 12, .03);
+    if (ticks > 14) {
+      clearInterval(roll); numRolling = false;
+      el.textContent = pick;
+      el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+      beep(720, .06); beep(960, .08);
+    }
+  }, 50);
 };
 
 /* Escape closes the edit / how-to-play modals (the dialog manages its own). */
