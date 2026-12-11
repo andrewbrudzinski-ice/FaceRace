@@ -998,7 +998,13 @@ const EMOJI_POOL = [
   "🦢","🐳","🦈","🦓","🦒","🐊","🦕","🐞","🦋","🐌","🦔","🌟","⚡","🔥","🚀","🎯",
   "🍀","🍕","🌮","👾","🤖","🎃","👻","🦕"
 ];
-const randomEmoji = () => EMOJI_POOL[(Math.random() * EMOJI_POOL.length) | 0];
+const randomEmoji = () => {
+  // prefer an emoji no current racer is using, so lanes/wheel slices stay distinguishable
+  const used = new Set((typeof racers !== "undefined" && Array.isArray(racers) ? racers : []).map(r => r.emoji));
+  const free = EMOJI_POOL.filter(e => !used.has(e));
+  const pool = free.length ? free : EMOJI_POOL;
+  return pool[(Math.random() * pool.length) | 0];
+};
 
 function load() {
   try { racers = JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { racers = []; }
