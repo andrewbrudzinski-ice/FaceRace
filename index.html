@@ -468,6 +468,11 @@ input { font-family: inherit; }
 .pred-row img { width: 28px; height: 28px; border-radius: 50%; }
 .pred-row .x { margin-left: auto; color: var(--muted); padding: 4px 8px; }
 .finish-screen > * { flex-shrink: 0; }
+.fmt-btn[data-rounds].on { background: linear-gradient(135deg,#ffd23f,#ff9f1c); color: #2a1d00; border-color: transparent; }
+.tour-row .tour-pts { margin-left: auto; font-weight: 800; font-size: 18px; color: var(--gold); text-align: right; line-height: 1.1; }
+.tour-row .tour-pts small { display: block; font-size: 11px; color: #34d97b; font-weight: 700; }
+.tour-row .rk { width: 20px; font-weight: 800; color: var(--muted); text-align: center; flex: none; }
+.tour-row.champ { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,210,63,.25); }
 .full-results { max-height: 30vh; overflow-y: auto; }
 .res-row + .res-row { border-top: 1px solid var(--line); }
 .res-row .rank { width: 24px; font-weight: 800; font-size: 14px; color: var(--muted); text-align: center; }
@@ -849,6 +854,14 @@ input { font-family: inherit; }
       <button class="mode-btn" data-mode="insane">Insane</button>
     </div>
     <div class="mode-tag" id="lobbyModeTag"></div>
+    <div class="lobby-label">Format</div>
+    <div class="mode-seg" id="lobbyFormat">
+      <button class="mode-btn fmt-btn on" data-rounds="0">Single</button>
+      <button class="mode-btn fmt-btn" data-rounds="3">🏆 3 races</button>
+      <button class="mode-btn fmt-btn" data-rounds="5">🏆 5</button>
+      <button class="mode-btn fmt-btn" data-rounds="7">🏆 7</button>
+    </div>
+    <div class="mode-tag" id="lobbyFormatTag"></div>
     <div class="lobby-label">Predictions</div>
     <button class="btn ghost full" id="lobbyPredict" style="justify-content:space-between"><span>🔮 Predict the winner</span><span id="lobbyPredictCount" style="opacity:.75;font-size:12px">optional</span></button>
     <div class="lobby-label">Options</div>
@@ -881,6 +894,8 @@ input { font-family: inherit; }
     <div class="fs-title">Photo Finish</div>
     <div class="fs-sub" id="winnerHeadline">🏆 Winner!</div>
     <div class="podium" id="podium"></div>
+    <div class="fs-h" id="tourH" style="display:none">🏆 Tournament standings</div>
+    <div class="awards" id="tourPanel"></div>
     <div class="fs-h" id="awardsH" style="display:none">🏅 Race awards</div>
     <div class="awards" id="awards"></div>
     <div class="fs-h" id="predH" style="display:none">🔮 Predictions</div>
@@ -1309,6 +1324,10 @@ function renderRacers() {
     add.innerHTML = `<div class="plus">+</div>Add racer`;
     add.onclick = () => openEdit(null);
     grid.appendChild(add);
+  }
+  if (tournament && !demoMode) {
+    const same = tournament.ids.length === racers.length && tournament.ids.every(id => racers.some(r => r.id === id));
+    if (!same) { tourEnd(); toast("Roster changed — tournament ended."); }
   }
   const qr = document.querySelector("#view-setup .quick-row");
   if (qr) qr.style.display = racers.length ? "" : "none";
@@ -2399,6 +2418,7 @@ function finalizeRace(){
   rd.running=false;
   const results=rd.results.map(run=>({racer:run.racer}));
   raceResults=results;
+  if(tournament&&!demoMode)tourRecord(results);
   lastAwards=computeAwards(rd.results);
   lastPredReport=evaluatePredictions(results);
   track("race_finish",{racers:results.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration,demo:demoMode,awards:lastAwards.length,predictions:lastPredReport.length,clip_available:!!clipRec});
@@ -3073,6 +3093,74 @@ function sfxOvertake(){ const t=nowMs(); if(t-lastOvertake<200)return; lastOvert
 function sfxFinishLine(){ beep(1046,0.18,"triangle",0.12); setTimeout(()=>beep(1568,0.2,"triangle",0.1),90); }
 function crowdCheer(){ noiseBurst(0.7,0.045,1100,"highpass",true); }
 
+/* ===================== TOURNAMENT (points season) ===================== */
+let tournament = null, tourPick = 0;
+function tourStart() {
+  tournament = { rounds: tourPick, round: 0, ids: racers.map(r => r.id), pts: {}, wins: {}, gain: {}, last: {}, done: false, origTheme: settings.theme, used: [settings.theme] };
+  track("tournament_start", { rounds: tourPick, racers: racers.length });
+}
+function tourEnd() {
+  if (tournament && tournament.origTheme && THEMES[tournament.origTheme]) settings.theme = tournament.origTheme;
+  tournament = null;
+}
+function tourPrepareRound() {
+  const t = tournament; if (!t) return;
+  let pool = THEME_ORDER.filter(x => !t.used.includes(x));
+  if (!pool.length) { t.used = [settings.theme]; pool = THEME_ORDER.filter(x => !t.used.includes(x)); }
+  settings.theme = pool[(Math.random() * pool.length) | 0]; t.used.push(settings.theme);
+}
+function tourRecord(results) {
+  const t = tournament, n = results.length;
+  results.forEach((r, i) => {
+    const id = r.racer.id, g = n - i;
+    t.pts[id] = (t.pts[id] || 0) + g; t.gain[id] = g; t.last[id] = i + 1;
+    if (i === 0) t.wins[id] = (t.wins[id] || 0) + 1;
+  });
+  t.round++;
+  if (t.round >= t.rounds) { t.done = true; if (t.origTheme && THEMES[t.origTheme]) settings.theme = t.origTheme; }
+  track("tournament_round_finished", { round: t.round, of: t.rounds });
+  if (t.done) track("tournament_complete", { rounds: t.rounds, racers: n });
+}
+function tourStandings(t) {
+  return t.ids.map(id => ({ id, racer: racers.find(r => r.id === id) })).filter(x => x.racer)
+    .map(x => ({ ...x, pts: t.pts[x.id] || 0, wins: t.wins[x.id] || 0, gain: t.gain[x.id] || 0, last: t.last[x.id] || 99 }))
+    .sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.last - b.last);
+}
+function renderLobbyFormat() {
+  if (tournament && tournament.done) tourEnd();
+  const seg = $("#lobbyFormat"), tag = $("#lobbyFormatTag"), start = $("#lobbyStart");
+  if (tournament) {
+    seg.style.display = "none";
+    tag.innerHTML = `🏆 Tournament in progress — race ${tournament.round + 1} of ${tournament.rounds} · <button id="tourQuit" style="color:var(--accent,#ff3d71);font-weight:800;text-decoration:underline">Quit</button>`;
+    $("#tourQuit").onclick = () => { track("tournament_quit", { round: tournament.round, of: tournament.rounds }); tourEnd(); buildLobby(); };
+    start.textContent = `🚦 Start race ${tournament.round + 1} of ${tournament.rounds}`;
+    $("#lobbySameRace").style.display = "none";
+  } else {
+    seg.style.display = "";
+    seg.querySelectorAll("[data-rounds]").forEach(b => {
+      b.classList.toggle("on", +b.dataset.rounds === tourPick);
+      b.onclick = () => { tourPick = +b.dataset.rounds; beep(560, .05); renderLobbyFormat(); };
+    });
+    tag.textContent = tourPick ? `Points season: ${tourPick} races, a new world each round. Most points wins the title.` : "One race, one winner.";
+    start.textContent = tourPick ? `🏆 Start tournament (${tourPick} races)` : "🚦 Start race";
+  }
+}
+function renderTourPanel() {
+  const t = tournament, panel = $("#tourPanel"), h = $("#tourH");
+  const show = !!t && !demoMode;
+  h.style.display = panel.style.display = show ? "" : "none";
+  if (!show) return;
+  h.textContent = t.done ? "🏆 Final standings" : `🏆 Standings after race ${t.round} of ${t.rounds}`;
+  panel.innerHTML = tourStandings(t).map((x, i) => `<div class="award tour-row ${t.done && i === 0 ? "champ" : ""}" style="animation-delay:${.15 + i * .08}s"><div class="rk">${i + 1}</div><img src="${avatarSrc(x.racer)}" alt=""><div class="at"><b>${escapeHtml(x.racer.name)}</b>${x.wins} race win${x.wins === 1 ? "" : "s"}</div><div class="tour-pts">${x.pts}<small>+${x.gain}</small></div></div>`).join("");
+  const rematch = $("#rematchBtn"), same = $("#sameRaceBtn");
+  same.style.display = "none";
+  rematch.textContent = t.done ? "🏆 New tournament" : `➡️ Next race (${t.round + 1}/${t.rounds})`;
+  if (t.done) {
+    const champ = tourStandings(t)[0];
+    $("#winnerHeadline").innerHTML = `🏆 ${escapeHtml(champ.racer.name)} wins the tournament!`;
+  }
+}
+
 /* ===================== AWARDS & PREDICTIONS ===================== */
 const ordn = n => { const v = n % 100; return n + ((v >= 11 && v <= 13) ? "th" : ({1:"st",2:"nd",3:"rd"}[n % 10] || "th")); };
 function computeAwards(res) {
@@ -3175,10 +3263,12 @@ function showFinish(results){
       <div class="rnm">${escapeHtml(run.racer.name)}</div>
       ${i===0?'<div class="res-medal">🥇</div>':i===1?'<div class="res-medal">🥈</div>':i===2?'<div class="res-medal">🥉</div>':''}
     </div>`).join("");
+  $("#rematchBtn").textContent="🔁 Race again"; $("#sameRaceBtn").style.display="";
   renderAwardsAndPreds();
+  renderTourPanel();
   fs.scrollTop=0;
   fs.classList.add("show");
-  launchConfetti(4200);
+  launchConfetti(tournament&&tournament.done&&!demoMode?7500:4200);
   victoryFanfare();
 }
 function victoryFanfare(){
@@ -3223,7 +3313,9 @@ function buildLobby(){
   const sw=$("#lobbySound"); sw.classList.toggle("on",settings.sound); sw.setAttribute("aria-checked",settings.sound?"true":"false");
   $("#lobbyRacerCount").textContent=`${racers.length} racer${racers.length===1?"":"s"}`;
   updateLobbyPredict();
+  renderLobbyFormat();
   $("#lobbySameRace").style.display=lastDescriptor?"flex":"none";
+  renderLobbyFormat();
 }
 function openRaceLobby(){
   if(racers.length<2){toast("Add at least 2 racers to start a race.");return;}
@@ -3242,6 +3334,11 @@ function syncSetupTheme(){ /* Setup tab no longer shows a theme picker; the lobb
    ===================================================================== */
 function doStartRace(sameRace){
   $("#raceLobby").classList.remove("open");
+  if(!demoMode){
+    if(!tournament&&tourPick>0)tourStart();
+    else if(tournament&&tournament.round>0)tourPrepareRound();
+    if(tournament)sameRace=false;
+  }
   track("race_start",{racers:racers.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration,events_on:settings.events,sound_on:settings.sound,same:!!sameRace,demo:demoMode,predictions:predictions.length});
   if(!demoMode)trackOnce("first_race_started");
   launchRace(sameRace&&lastDescriptor?lastDescriptor:null);
@@ -3264,7 +3361,13 @@ function wireRaceUI(){
   $("#lobbyRandom").onclick=()=>{ settings.theme=THEME_ORDER[(Math.random()*THEME_ORDER.length)|0]; saveSettings(); buildLobby(); syncSetupTheme();
     const grid=$("#lobbyThemes"); const sel=grid.querySelector(".theme-card.sel"); if(sel)sel.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"}); beep(720,0.06); toast(`🎲 ${THEMES[settings.theme].name}`); };
   setSwitch("#lobbySound",settings.sound,v=>{settings.sound=v;saveSettings();setSwitch2("#soundSwitch",v);});
-  $("#rematchBtn").onclick=()=>{track("rematch");$("#raceStage").classList.remove("open");setTimeout(()=>launchRace(null),120);};
+  $("#rematchBtn").onclick=()=>{
+    if(tournament&&!demoMode){
+      if(tournament.done){ tourPick=tournament.rounds; const keep=settings.theme; tourEnd(); settings.theme=keep; tourStart(); }
+      else tourPrepareRound();
+      if(tournament.round===0)track("race_start",{racers:racers.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration,tournament:true});
+    } else track("rematch");
+    $("#raceStage").classList.remove("open");setTimeout(()=>launchRace(null),120);};
   $("#sameRaceBtn").onclick=()=>{track("same_race");$("#raceStage").classList.remove("open");setTimeout(()=>launchRace(lastDescriptor),120);};
   $("#challengeBtn").onclick=()=>shareChallenge(null,"finish");
   $("#finishClose").onclick=closeRace;
@@ -3296,7 +3399,8 @@ function avatarSrc(r){return (r&&r.img)||emojiImg(r);}
 
 /* ===================== SHARE AS IMAGE ===================== */
 $("#shareBtn").onclick = async () => {
-  const results = raceResults;
+  const tourDone = !!(tournament && tournament.done && !demoMode);
+  const results = tourDone ? tourStandings(tournament).map(x => ({ racer: x.racer })) : raceResults;
   const c = document.createElement("canvas");
   const W = 1080, H = 1350; c.width = W; c.height = H;
   const x = c.getContext("2d");
@@ -3307,7 +3411,7 @@ $("#shareBtn").onclick = async () => {
   x.fillStyle = "#ffd23f"; x.font = "800 40px sans-serif"; x.textAlign = "center";
   x.fillText("🏁 FACERACE", W / 2, 100);
   x.fillStyle = "#fff"; x.font = "800 64px sans-serif";
-  x.fillText(`${results[0].racer.name} wins!`, W / 2, 185);
+  x.fillText(tourDone ? `${results[0].racer.name} wins the title!` : `${results[0].racer.name} wins!`, W / 2, 185);
 
   const loadImg = src => new Promise(res => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
   const drawCircle = (im, cx, cy, r, ring) => {
@@ -3330,12 +3434,12 @@ $("#shareBtn").onclick = async () => {
   // full list
   x.textAlign = "left"; let yy = 760;
   x.fillStyle = "#9aa3cf"; x.font = "700 28px sans-serif";
-  x.fillText("FINAL STANDINGS", 120, yy); yy += 50;
-  results.slice(0, lastAwards.length ? 6 : 10).forEach((run, i) => {
+  x.fillText(tourDone ? "TOURNAMENT STANDINGS" : "FINAL STANDINGS", 120, yy); yy += 50;
+  results.slice(0, lastAwards.length && !tourDone ? 6 : 10).forEach((run, i) => {
     x.fillStyle = i < 3 ? "#fff" : "#cdd3ef"; x.font = `${i < 3 ? "800" : "600"} 34px sans-serif`;
     x.fillText(`${i + 1}.  ${run.racer.name}`, 120, yy); yy += 56;
   });
-  if (lastAwards.length) {
+  if (lastAwards.length && !tourDone) {
     yy += 14; x.fillStyle = "#9aa3cf"; x.font = "700 28px sans-serif"; x.textAlign = "left"; x.fillText("RACE AWARDS", 120, yy); yy += 46;
     lastAwards.forEach(a => { x.fillStyle = "#ffd23f"; x.font = "800 32px sans-serif"; x.fillText(`${a.icon} ${a.title}: ${a.racer.name}`, 120, yy); yy += 48; });
   }
