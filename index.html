@@ -452,6 +452,22 @@ input { font-family: inherit; }
 .pod-col.p3 .pod-base { height: 44px; background: linear-gradient(180deg, var(--bronze), #b06a30); }
 .full-results { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 8px; margin-bottom: 18px; }
 .res-row { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 12px; animation: fade .4s both; }
+.fs-h { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 800; margin: 0 2px 8px; }
+.awards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.award { display: flex; align-items: center; gap: 11px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; animation: fade .5s both; }
+.award .ai { font-size: 26px; flex: none; }
+.award img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; }
+.award .at { min-width: 0; font-size: 12px; color: var(--muted); }
+.award .at b { display: block; font-size: 14px; color: var(--text); }
+.award.good { border-color: rgba(52,217,123,.55); }
+.pred-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 9px; margin: 14px 0; max-height: 34vh; overflow-y: auto; }
+.pred-tile { background: var(--panel-2); border: 2px solid var(--line); border-radius: 16px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--text); }
+.pred-tile img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+.pred-tile:active { transform: scale(.94); }
+.pred-row { display: flex; align-items: center; gap: 9px; padding: 7px 4px; font-size: 13px; font-weight: 700; border-top: 1px solid var(--line); }
+.pred-row img { width: 28px; height: 28px; border-radius: 50%; }
+.pred-row .x { margin-left: auto; color: var(--muted); padding: 4px 8px; }
+.finish-screen > * { flex-shrink: 0; }
 .full-results { max-height: 30vh; overflow-y: auto; }
 .res-row + .res-row { border-top: 1px solid var(--line); }
 .res-row .rank { width: 24px; font-weight: 800; font-size: 14px; color: var(--muted); text-align: center; }
@@ -778,6 +794,21 @@ input { font-family: inherit; }
   </div>
 </div>
 
+<!-- PREDICT MODAL -->
+<div class="modal-bg" id="predictModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="predictTitle">
+    <h3 id="predictTitle">🔮 Predict the winner</h3>
+    <input class="text-input" id="predName" placeholder="Your name (optional)" maxlength="16">
+    <div class="hint" style="text-align:left;margin:8px 2px 0">Tap who you think will win. Pass the phone so every player can lock in a guess.</div>
+    <div class="pred-grid" id="predGrid"></div>
+    <div id="predList"></div>
+    <div class="modal-actions">
+      <button class="btn ghost full" id="predClear">Clear all</button>
+      <button class="btn primary full" id="predDone">Done</button>
+    </div>
+  </div>
+</div>
+
 <!-- EDIT RACER MODAL -->
 <div class="modal-bg" id="editModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
@@ -818,6 +849,8 @@ input { font-family: inherit; }
       <button class="mode-btn" data-mode="insane">Insane</button>
     </div>
     <div class="mode-tag" id="lobbyModeTag"></div>
+    <div class="lobby-label">Predictions</div>
+    <button class="btn ghost full" id="lobbyPredict" style="justify-content:space-between"><span>🔮 Predict the winner</span><span id="lobbyPredictCount" style="opacity:.75;font-size:12px">optional</span></button>
     <div class="lobby-label">Options</div>
     <div class="lobby-opts">
       <button class="btn ghost" id="lobbyRandom" style="padding:9px 14px">🎲 Random theme</button>
@@ -848,6 +881,10 @@ input { font-family: inherit; }
     <div class="fs-title">Photo Finish</div>
     <div class="fs-sub" id="winnerHeadline">🏆 Winner!</div>
     <div class="podium" id="podium"></div>
+    <div class="fs-h" id="awardsH" style="display:none">🏅 Race awards</div>
+    <div class="awards" id="awards"></div>
+    <div class="fs-h" id="predH" style="display:none">🔮 Predictions</div>
+    <div class="awards" id="predReport"></div>
     <div class="full-results" id="fullResults"></div>
     <div class="finish-actions">
       <button class="btn primary lg full" id="challengeBtn">🔗 Challenge a friend</button>
@@ -1895,7 +1932,8 @@ async function launchRace(descriptor){
     racer:r, idx:i, img:imgs[i], prog:0, dispProg:0, vel:0, smVel:0,
     bobPh:Math.random()*TAU, hop:0, hopV:0, spin:0, spinV:0,
     crossed:false, crossT:0, rank:i+1, lastRank:i+1, rankFlash:0,
-    evTint:0, evKind:null, celebrate:0
+    evTint:0, evKind:null, celebrate:0,
+    leadT:0, worst:1, overtakes:0, neg:0, pos:0
   }));
 
   rd={
@@ -2015,7 +2053,8 @@ function updateSim(dt){
   });
   sorted.forEach((run,i)=>{
     const rank=i+1;
-    if(run.rank!==rank){run.lastRank=run.rank;run.rank=rank; if(rank<run.lastRank && !run.crossed){run.rankFlash=1; sfxOvertake();}}
+    if(run.rank!==rank){run.lastRank=run.rank;run.rank=rank; if(rank<run.lastRank && !run.crossed){run.rankFlash=1; sfxOvertake(); if(frac>0.1)run.overtakes++;}}
+    if(frac>0.25 && !run.crossed){ if(rank>run.worst)run.worst=rank; if(rank===1)run.leadT+=dts; }
   });
 
   // theme ambient particles
@@ -2279,6 +2318,7 @@ function fireEvent(ev){
   // apply visual state to targets
   ev.targets.forEach(tg=>{
     const run=rd.runners[tg.i]; if(!run||run.crossed)return;
+    if(tg.sign>0)run.pos++; else run.neg++;
     run.evTint=1; run.evKind=ev.kind;
     if(tg.sign>0){run.hopV=Math.max(run.hopV, ev.kind==="shortcut"?42:30);}
     if(ev.spin){run.spinV+=(Math.random()<.5?-1:1)*(ev.kind==="shortcut"?2.8:2.2);}
@@ -2337,6 +2377,8 @@ function finalizeRace(){
   rd.running=false;
   const results=rd.results.map(run=>({racer:run.racer}));
   raceResults=results;
+  lastAwards=computeAwards(rd.results);
+  lastPredReport=evaluatePredictions(results);
   track("race_finish",{racers:results.length,theme:settings.theme,mode:settings.raceMode,duration:settings.duration});
   // stats
   results.forEach((run,place)=>{
@@ -3007,6 +3049,85 @@ function sfxOvertake(){ const t=nowMs(); if(t-lastOvertake<200)return; lastOvert
 function sfxFinishLine(){ beep(1046,0.18,"triangle",0.12); setTimeout(()=>beep(1568,0.2,"triangle",0.1),90); }
 function crowdCheer(){ noiseBurst(0.7,0.045,1100,"highpass",true); }
 
+/* ===================== AWARDS & PREDICTIONS ===================== */
+const ordn = n => { const v = n % 100; return n + ((v >= 11 && v <= 13) ? "th" : ({1:"st",2:"nd",3:"rd"}[n % 10] || "th")); };
+function computeAwards(res) {
+  const n = res.length, c = [];
+  const add = (run, icon, title, detail, score) => c.push({ run, icon, title, detail, score });
+  const rank = run => res.indexOf(run) + 1;
+  if (n >= 2) {
+    const m = res[1].crossT - res[0].crossT;
+    if (m < 0.4) add(res[0], "📸", "Photo Finish", `Won by just ${Math.max(m, 0.01).toFixed(2)}s`, m < 0.2 ? 95 : 65);
+  }
+  if (n >= 3 && res[0].worst === 1 && res[0].leadT > 0) add(res[0], "👑", "Wire-to-Wire", "Led from start to finish", 70);
+  { // one Comeback King at most, and only for a real fight back from deep in the pack
+    const need = Math.max(3, Math.ceil(n / 2));
+    let best = null, bestGain = 0;
+    res.forEach((r, i) => { const gain = r.worst - (i + 1); if (i < 3 && gain >= need && gain > bestGain) { best = r; bestGain = gain; } });
+    if (best) add(best, "🔥", "Comeback King", `Was ${ordn(best.worst)}, finished ${ordn(res.indexOf(best) + 1)}`, 45 + bestGain * 6);
+  }
+  const maxBy = k => res.reduce((a, r) => (r[k] > (a ? a[k] : 0) ? r : a), null);
+  const neg = maxBy("neg"); if (neg) add(neg, "🍌", "Slip & Slide", `${neg.neg} mishap${neg.neg > 1 ? "s" : ""} along the way`, 40 + neg.neg * 10);
+  const pos = maxBy("pos"); if (pos && pos.pos >= 2) add(pos, "🚀", "Boost Magnet", `${pos.pos} speed boosts`, 35 + pos.pos * 8);
+  const ot = maxBy("overtakes"); if (ot && ot.overtakes >= 3) add(ot, "💨", "Overtake Machine", `${ot.overtakes} passes`, 30 + ot.overtakes * 3);
+  if (n >= 3) add(res[n - 1], "🐢", "Brave Last Place", "Still smiling at the back", 20);
+  c.sort((a, b) => b.score - a.score);
+  const out = [], used = new Set();
+  for (const a of c) { if (out.length >= 3) break; if (used.has(a.run)) continue; used.add(a.run); out.push({ icon: a.icon, title: a.title, detail: a.detail, racer: a.run.racer }); }
+  return out;
+}
+
+let predictions = [];          // [{ name, racerId }]
+let lastAwards = [], lastPredReport = [];
+const ORACLE_KEY = "facerace.oracle.v1";
+function oracleLoad() { try { return JSON.parse(localStorage.getItem(ORACLE_KEY)) || {}; } catch { return {}; } }
+function updateLobbyPredict() {
+  const el = $("#lobbyPredictCount"); if (!el) return;
+  predictions = predictions.filter(p => racers.some(r => r.id === p.racerId));
+  el.textContent = predictions.length ? `${predictions.length} locked in` : "optional";
+}
+function renderPredictModal() {
+  $("#predGrid").innerHTML = racers.map(r => `<button class="pred-tile" data-id="${r.id}"><img src="${avatarSrc(r)}" alt=""><span>${escapeHtml(r.name)}</span></button>`).join("");
+  $("#predList").innerHTML = predictions.map((p, i) => {
+    const r = racers.find(x => x.id === p.racerId); if (!r) return "";
+    return `<div class="pred-row"><span>${escapeHtml(p.name)}</span> → <img src="${avatarSrc(r)}" alt=""><span>${escapeHtml(r.name)}</span><button class="x" data-i="${i}" aria-label="Remove">✕</button></div>`;
+  }).join("");
+  $("#predGrid").querySelectorAll(".pred-tile").forEach(t => t.onclick = () => {
+    const name = ($("#predName").value || "").trim() || `Player ${predictions.length + 1}`;
+    predictions = predictions.filter(p => p.name.toLowerCase() !== name.toLowerCase());
+    predictions.push({ name, racerId: t.dataset.id });
+    $("#predName").value = ""; beep(640, .05); track("prediction_made", { players: predictions.length });
+    renderPredictModal(); updateLobbyPredict();
+  });
+  $("#predList").querySelectorAll(".x").forEach(x => x.onclick = () => { predictions.splice(+x.dataset.i, 1); renderPredictModal(); updateLobbyPredict(); });
+}
+$("#lobbyPredict").onclick = () => { renderPredictModal(); $("#predictModal").classList.add("open"); };
+$("#predDone").onclick = () => $("#predictModal").classList.remove("open");
+$("#predClear").onclick = () => { predictions = []; renderPredictModal(); updateLobbyPredict(); };
+
+function evaluatePredictions(results) {
+  const tally = oracleLoad();
+  const rep = predictions.map(p => {
+    const rank = results.findIndex(r => r.racer.id === p.racerId) + 1;
+    const racer = rank ? results[rank - 1].racer : null;
+    if (!racer) return null;
+    if (!demoMode) { const t = tally[p.name] || (tally[p.name] = { right: 0, total: 0 }); t.total++; if (rank === 1) t.right++; }
+    const t = tally[p.name];
+    return { name: p.name, racer, rank, right: rank === 1, record: t ? `${t.right}/${t.total} all-time` : "" };
+  }).filter(Boolean);
+  if (!demoMode && rep.length) { try { localStorage.setItem(ORACLE_KEY, JSON.stringify(tally)); } catch {} }
+  if (rep.length) track("prediction_result", { players: rep.length, correct: rep.filter(x => x.right).length });
+  predictions = []; updateLobbyPredict();
+  return rep;
+}
+function renderAwardsAndPreds() {
+  const aw = $("#awards"), ph = $("#predReport");
+  $("#awardsH").style.display = lastAwards.length ? "" : "none";
+  aw.innerHTML = lastAwards.map((a, i) => `<div class="award" style="animation-delay:${.3 + i * .15}s"><div class="ai">${a.icon}</div><img src="${avatarSrc(a.racer)}" alt=""><div class="at"><b>${a.title}</b>${escapeHtml(a.racer.name)} · ${a.detail}</div></div>`).join("");
+  $("#predH").style.display = lastPredReport.length ? "" : "none";
+  ph.innerHTML = lastPredReport.map((p, i) => `<div class="award ${p.right ? "good" : ""}" style="animation-delay:${.3 + i * .12}s"><div class="ai">${p.right ? "✅" : "❌"}</div><img src="${avatarSrc(p.racer)}" alt=""><div class="at"><b>${escapeHtml(p.name)}${p.right ? " called it!" : ""}</b>${p.right ? `${escapeHtml(p.racer.name)} won` : `Picked ${escapeHtml(p.racer.name)} — finished ${ordn(p.rank)}`}${p.record ? ` · ${p.record}` : ""}</div></div>`).join("");
+}
+
 /* =====================================================================
    FINISH SCREEN
    ===================================================================== */
@@ -3030,6 +3151,8 @@ function showFinish(results){
       <div class="rnm">${escapeHtml(run.racer.name)}</div>
       ${i===0?'<div class="res-medal">🥇</div>':i===1?'<div class="res-medal">🥈</div>':i===2?'<div class="res-medal">🥉</div>':''}
     </div>`).join("");
+  renderAwardsAndPreds();
+  fs.scrollTop=0;
   fs.classList.add("show");
   launchConfetti(4200);
   victoryFanfare();
@@ -3075,6 +3198,7 @@ function buildLobby(){
   // sound mirror
   const sw=$("#lobbySound"); sw.classList.toggle("on",settings.sound); sw.setAttribute("aria-checked",settings.sound?"true":"false");
   $("#lobbyRacerCount").textContent=`${racers.length} racer${racers.length===1?"":"s"}`;
+  updateLobbyPredict();
   $("#lobbySameRace").style.display=lastDescriptor?"flex":"none";
 }
 function openRaceLobby(){
@@ -3181,10 +3305,14 @@ $("#shareBtn").onclick = async () => {
   x.textAlign = "left"; let yy = 760;
   x.fillStyle = "#9aa3cf"; x.font = "700 28px sans-serif";
   x.fillText("FINAL STANDINGS", 120, yy); yy += 50;
-  results.slice(0, 10).forEach((run, i) => {
+  results.slice(0, lastAwards.length ? 6 : 10).forEach((run, i) => {
     x.fillStyle = i < 3 ? "#fff" : "#cdd3ef"; x.font = `${i < 3 ? "800" : "600"} 34px sans-serif`;
     x.fillText(`${i + 1}.  ${run.racer.name}`, 120, yy); yy += 56;
   });
+  if (lastAwards.length) {
+    yy += 14; x.fillStyle = "#9aa3cf"; x.font = "700 28px sans-serif"; x.textAlign = "left"; x.fillText("RACE AWARDS", 120, yy); yy += 46;
+    lastAwards.forEach(a => { x.fillStyle = "#ffd23f"; x.font = "800 32px sans-serif"; x.fillText(`${a.icon} ${a.title}: ${a.racer.name}`, 120, yy); yy += 48; });
+  }
   x.fillStyle = "#ff3d71"; x.font = "700 26px sans-serif"; x.textAlign = "center";
   x.fillText("Race your friends at faceraces.com 🏁", W / 2, H - 60);
 
