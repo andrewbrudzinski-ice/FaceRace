@@ -600,6 +600,7 @@ input { font-family: inherit; }
       </div>
     </div>
     <div class="head-actions">
+      <button class="icon-btn" id="installBtn" aria-label="Install FaceRace" style="display:none">📲</button>
       <button class="icon-btn" id="inviteBtn" aria-label="Invite friends">📨</button>
       <button class="icon-btn" id="helpBtn" aria-label="How to play">❓</button>
       <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">🌙</button>
@@ -846,12 +847,15 @@ input { font-family: inherit; }
     <div class="podium" id="podium"></div>
     <div class="full-results" id="fullResults"></div>
     <div class="finish-actions">
+      <button class="btn primary lg full" id="challengeBtn">🔗 Challenge a friend</button>
       <div class="row2">
-        <button class="btn primary lg" id="rematchBtn">🔁 Race again</button>
+        <button class="btn teal lg" id="rematchBtn">🔁 Race again</button>
         <button class="btn ghost lg" id="sameRaceBtn">↩️ Same race</button>
       </div>
-      <button class="btn teal lg full" id="shareBtn">📸 Share result</button>
-      <button class="btn ghost lg full" id="challengeBtn">🔗 Challenge a friend</button>
+      <div class="row2">
+        <button class="btn ghost lg" id="shareBtn">📸 Share result</button>
+        <button class="btn ghost lg" id="clipBtn" style="display:none">🎬 Save clip</button>
+      </div>
       <button class="btn ghost lg full" id="finishClose">Back to setup</button>
     </div>
   </div>
@@ -1068,17 +1072,18 @@ const cleanEmoji = e => {
   return (!s || /[A-Za-z0-9]/.test(s)) ? randomEmoji() : s; // reject anything that isn't emoji-like
 };
 
-function challengeUrl(roster) {
+function challengeUrl(roster, winner) {
   const data = (roster || racers).slice(0, 20).map(r => ({ n: String(r.name || "").slice(0, 22), e: r.emoji || "" }));
   const base = location.protocol.startsWith("http") ? location.origin + location.pathname : "https://faceraces.com/";
-  return base + "?c=" + b64urlEncode(JSON.stringify(data));
+  return base + "?c=" + b64urlEncode(JSON.stringify(data)) + (winner ? "&w=" + encodeURIComponent(String(winner).slice(0, 22)) : "");
 }
 
 async function shareChallenge(roster, ctx) {
   if ((roster || racers).length < 2) { toast("Add at least 2 racers to invite friends."); return; }
-  const url = challengeUrl(roster);
+  const winner = ctx === "finish" && raceResults && raceResults[0] ? raceResults[0].racer.name : "";
+  const url = challengeUrl(roster, winner);
   track("challenge_share", { racers: (roster || racers).length, from: ctx || "setup" });
-  const shareData = { title: "FaceRace", text: "I set up a FaceRace 🏁 Can your face win?", url };
+  const shareData = { title: "FaceRace", text: winner ? `${winner} just won my FaceRace 🏁 Think your face can beat them?` : "I set up a FaceRace 🏁 Can your face win?", url };
   if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
     try { await navigator.share(shareData); return; } catch { /* cancelled — fall through to copy */ }
   }
@@ -1090,8 +1095,11 @@ $("#inviteBtn").onclick = () => shareChallenge(null, "header");
 
 /* If the page was opened from a challenge link, offer to load that roster. */
 async function offerChallengeFromUrl() {
-  const code = new URLSearchParams(location.search).get("c");
+  const qs = new URLSearchParams(location.search);
+  const code = qs.get("c");
+  const winnerName = String(qs.get("w") || "").replace(/[<>&"'`]/g, "").slice(0, 22);
   if (!code) return;
+  track("challenge_landing", { has_winner: !!winnerName });
   // strip the param immediately so a refresh or share doesn't re-trigger
   try { history.replaceState(null, "", location.pathname); } catch {}
   let roster;
@@ -1100,12 +1108,14 @@ async function offerChallengeFromUrl() {
   roster = roster.slice(0, 20).map(r => ({ name: String(r && r.n || "Racer").slice(0, 22) || "Racer", emoji: cleanEmoji(r && r.e) }));
 
   const names = roster.slice(0, 3).map(r => r.name).join(", ") + (roster.length > 3 ? "…" : "");
-  const buttons = [{ label: "Load & race", value: "replace", variant: "primary" }];
+  const buttons = [{ label: "🏁 Race them now", value: "race", variant: "primary" }, { label: "Load racers only", value: "replace", variant: "teal" }];
   if (racers.length) buttons.push({ label: "Add to my racers", value: "append", variant: "teal" });
   buttons.push({ label: "Not now", value: null, variant: "ghost" });
   const choice = await dialog({
     title: "🏁 You've been challenged!",
-    message: `A friend lined up ${roster.length} racers (${names}). Load them?`,
+    message: winnerName
+      ? `${winnerName} just won a race against ${roster.length - 1} other${roster.length > 2 ? "s" : ""} (${names}). Can you beat them? You can add your own photos after.`
+      : `A friend lined up ${roster.length} racers (${names}). Load them?`,
     cancelValue: null, buttons
   });
   if (!choice) return;
@@ -1113,8 +1123,82 @@ async function offerChallengeFromUrl() {
   racers = choice === "append" ? [...racers, ...fresh].slice(0, 20) : fresh;
   saveRacers(); renderRacers();
   track("challenge_accepted", { racers: fresh.length, mode: choice });
+  if (choice === "race") { doStartRace(false); return; }
   toast("Racers loaded — hit Race! 🏁");
 }
+
+/* ===================== DEMO RACE (no photos needed) ===================== */
+let demoMode = false;
+function startDemoRace() {
+  if (racers.length) return;
+  const sample = [["Rocket","🚀"],["Taco","🌮"],["Ghost","👻"],["Pizza","🍕"],["Robot","🤖"],["Duck","🦆"]];
+  racers = sample.map(([name, emoji]) => ({ id: uid(), name, img: null, emoji, wins: 0, podiums: 0, races: 0 }));
+  demoMode = true;
+  track("demo_race");
+  const prev = settings.duration;
+  settings.duration = 10; // not saved — restored when the demo closes
+  demoPrevDuration = prev;
+  migrateTheme();
+  doStartRace(false);
+}
+let demoPrevDuration = null;
+function endDemo() {
+  if (!demoMode) return;
+  demoMode = false;
+  racers = [];
+  if (demoPrevDuration != null) settings.duration = demoPrevDuration;
+  demoPrevDuration = null;
+}
+
+/* ===================== RACE CLIP (record the canvas) ===================== */
+let clipRec = null, clipChunks = [], clipBlob = null, clipExt = "webm";
+function startClipRecording(canvas) {
+  stopClipRecording(true); clipBlob = null;
+  try {
+    if (!window.MediaRecorder || !canvas.captureStream) return;
+    const types = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const type = types.find(t => MediaRecorder.isTypeSupported(t));
+    if (!type) return;
+    clipExt = type.startsWith("video/mp4") ? "mp4" : "webm";
+    clipChunks = [];
+    clipRec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 4e6 });
+    clipRec.ondataavailable = e => { if (e.data && e.data.size) clipChunks.push(e.data); };
+    clipRec.onstop = () => { if (clipChunks.length) clipBlob = new Blob(clipChunks, { type: type.split(";")[0] }); clipChunks = []; showClipBtn(); };
+    clipRec.start(1000);
+  } catch { clipRec = null; }
+}
+function stopClipRecording(discard) {
+  const r = clipRec; clipRec = null;
+  if (!r) return;
+  if (discard) r.onstop = null;
+  try { if (r.state !== "inactive") r.stop(); } catch {}
+}
+function showClipBtn() { const b = $("#clipBtn"); if (b) b.style.display = clipBlob ? "" : "none"; }
+async function saveClip() {
+  if (!clipBlob) return;
+  const file = new File([clipBlob], `facerace.${clipExt}`, { type: clipBlob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: "FaceRace", text: "Race your friends' faces → faceraces.com" }); track("share_clip", { method: "web_share" }); return; } catch {}
+  }
+  const url = URL.createObjectURL(clipBlob);
+  const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  track("share_clip", { method: "download" });
+  toast("Clip saved — post it and tag faceraces.com 🎬");
+}
+
+/* ===================== INSTALL PROMPT ===================== */
+let deferredInstall = null;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone();
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; $("#installBtn").style.display = ""; });
+addEventListener("appinstalled", () => { deferredInstall = null; $("#installBtn").style.display = "none"; track("app_installed"); });
+$("#installBtn").onclick = async () => {
+  track("install_click", { platform: deferredInstall ? "prompt" : "ios" });
+  if (deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch {} deferredInstall = null; $("#installBtn").style.display = "none"; }
+  else await uiAlert("Tap the Share button in Safari, then “Add to Home Screen”.", "Install FaceRace");
+};
+if (isIOS()) $("#installBtn").style.display = "";
 
 /* ===================== RENDER RACERS ===================== */
 function renderRacers() {
@@ -1126,8 +1210,10 @@ function renderRacers() {
     const empty = document.createElement("div");
     empty.className = "empty";
     empty.style.gridColumn = "1 / -1";
-    empty.innerHTML = `<div class="big">📸</div><p>Add 2–20 racers with their own photos to start a race. Tap below to add your first one.</p>`;
+    empty.innerHTML = `<div class="big">📸</div><p>Add 2–20 racers with their own photos to start a race. Tap below to add your first one.</p>
+      <button class="btn teal lg" id="demoBtn" style="margin-top:10px">▶ Watch a 10-second demo race</button>`;
     grid.appendChild(empty);
+    $("#demoBtn").onclick = startDemoRace;
   }
 
   racers.forEach(r => {
@@ -1810,6 +1896,7 @@ async function launchRace(descriptor){
   };
   sizeRaceCanvas();
   if(rd.theme.init)rd.theme.init(rd);
+  startClipRecording(canvas); showClipBtn();
   // frame camera on the pack immediately (no swoop from 0,0)
   primeCamera(rd);
   audioStartTheme(theme);
@@ -2017,6 +2104,7 @@ function drawFrame(dt){
   // 9 foreground overlays (fog, lava glow, vignette)
   if(th.drawFore)th.drawFore(ctx,rd);
   // 10 flash
+  ctx.save();ctx.globalAlpha=0.55;ctx.fillStyle="#fff";ctx.font="800 13px sans-serif";ctx.textAlign="right";ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=4;ctx.fillText("faceraces.com",rd.cw-12,rd.ch-12);ctx.restore();
   if(rd.flash>0.01 && !rd.reduceMotion){ctx.save();ctx.globalAlpha=rd.flash*0.6;ctx.fillStyle=rd.flashCol||"#fff";ctx.fillRect(0,0,rd.cw,rd.ch);ctx.restore();}
 }
 
@@ -2241,10 +2329,11 @@ function finalizeRace(){
     if(place===0)run.racer.wins=(run.racer.wins||0)+1;
     if(place<3)run.racer.podiums=(run.racer.podiums||0)+1;
   });
-  saveRacers();
+  if(!demoMode)saveRacers();
+  stopClipRecording(false);
   const podium=results.slice(0,3).map(r=>({name:r.racer.name,img:avatarSrc(r.racer)}));
-  history.unshift({ts:Date.now(),winner:podium[0],podium,theme:settings.theme});
-  history=history.slice(0,50); saveHistory();
+  if(!demoMode)history.unshift({ts:Date.now(),winner:podium[0],podium,theme:settings.theme});
+  history=history.slice(0,50); if(!demoMode)saveHistory();
   audioStopTheme();
   setTimeout(()=>showFinish(results),350);
 }
@@ -2996,6 +3085,7 @@ function doStartRace(sameRace){
 function closeRace(){
   cancelAnimationFrame(raceRAF);
   if(rd)rd.running=false; rd=null;
+  stopClipRecording(true); endDemo();
   audioStopTheme();
   $("#raceStage").classList.remove("open");
   $("#finishScreen").classList.remove("show");
@@ -3013,6 +3103,7 @@ function wireRaceUI(){
   $("#sameRaceBtn").onclick=()=>{track("same_race");$("#raceStage").classList.remove("open");setTimeout(()=>launchRace(lastDescriptor),120);};
   $("#challengeBtn").onclick=()=>shareChallenge(null,"finish");
   $("#finishClose").onclick=closeRace;
+  $("#clipBtn").onclick=saveClip;
   $("#raceClose").onclick=closeRace;
   addEventListener("resize",()=>{ if(rd){sizeRaceCanvas(); if(!rd.running)drawFrame(0);} });
 }
