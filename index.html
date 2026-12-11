@@ -473,6 +473,11 @@ input { font-family: inherit; }
 .daily-card .dc-t { font-weight: 800; font-size: 15px; display: block; }
 .daily-card .dc-s { font-size: 12px; font-weight: 700; opacity: .8; display: block; margin-top: 2px; }
 .daily-card .dc-go { margin-left: auto; font-weight: 800; font-size: 20px; }
+.daily-card { position: relative; }
+.daily-card.new { animation: dcPulse 2.2s ease-in-out infinite; }
+@keyframes dcPulse { 0%,100% { box-shadow: 0 10px 28px rgba(255,159,28,.28); transform: scale(1); } 50% { box-shadow: 0 10px 36px rgba(255,159,28,.7), 0 0 0 5px rgba(255,210,63,.22); transform: scale(1.015); } }
+@media (prefers-reduced-motion: reduce) { .daily-card.new { animation: none; } }
+.dc-badge { position: absolute; top: -7px; right: 10px; background: #ff3d71; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .6px; padding: 3px 8px; border-radius: 999px; box-shadow: 0 4px 12px rgba(255,61,113,.5); }
 .daily-card.done { background: linear-gradient(135deg,#34d97b,#1fa85e); color: #04210f; box-shadow: 0 10px 28px rgba(52,217,123,.22); }
 .daily-stage { position: fixed; inset: 0; z-index: 92; background: var(--bg); display: none; overflow-y: auto; padding: calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 28px); }
 .daily-stage.open { display: block; }
@@ -669,7 +674,7 @@ input { font-family: inherit; }
 
   <!-- SETUP VIEW -->
   <section class="view active" id="view-setup">
-    <button class="daily-card" id="dailyCard"><span class="dc-ic">📅</span><span><span class="dc-t" id="dailyCardT">Daily Photo Finish</span><span class="dc-s" id="dailyCardS">Solve today's finishing order</span></span><span class="dc-go">›</span></button>
+    <button class="daily-card" id="dailyCard"><span class="dc-ic">📅</span><span><span class="dc-t" id="dailyCardT">Daily Photo Finish</span><span class="dc-s" id="dailyCardS">Solve today's finishing order</span></span><span class="dc-go">›</span><span class="dc-badge" id="dailyBadge">NEW</span></button>
     <div class="bar">
       <h2>Your racers</h2>
       <span class="count-pill" id="countPill">0 / 20</span>
@@ -940,6 +945,7 @@ input { font-family: inherit; }
     <div class="awards" id="predReport"></div>
     <div class="full-results" id="fullResults"></div>
     <div class="finish-actions">
+      <button class="daily-card" id="finishDaily" style="display:none;margin:0 0 4px"><span class="dc-ic">📅</span><span><span class="dc-t">Try today's Daily Photo Finish</span><span class="dc-s">Crack the finishing order in 6 guesses</span></span><span class="dc-go">›</span></button>
       <button class="btn primary lg full" id="challengeBtn">🔗 Challenge a friend</button>
       <div class="row2">
         <button class="btn teal lg" id="rematchBtn">🔁 Race again</button>
@@ -3266,6 +3272,10 @@ function updateDailyCard() {
   const streak = dailyStreak(st);
   $("#dailyCardT").textContent = `Daily Photo Finish #${st.today.day}`;
   c.classList.toggle("done", st.today.done);
+  c.classList.toggle("new", !st.today.done);
+  const tries = st.today.guesses.length, bd = $("#dailyBadge");
+  bd.style.display = st.today.done ? "none" : "";
+  bd.textContent = tries ? `${tries}/${DAILY_TRIES}` : "NEW";
   $("#dailyCardS").textContent = st.today.done
     ? (st.today.won ? `✅ Solved in ${st.today.guesses.length}/${DAILY_TRIES}` : "Better luck tomorrow") + (streak ? ` · 🔥 ${streak}` : "") + " — see your result"
     : `Solve today's finishing order${streak ? " · 🔥 " + streak + " day streak" : ""}`;
@@ -3360,24 +3370,6 @@ async function watchDailyRace() {
   launchRace(rv.desc);
 }
 $("#dailyCard").onclick = openDaily;
-
-/* Once-a-day pop-up on arrival so the daily puzzle is the first thing people see. */
-async function maybeDailyPopup() {
-  const st = dailyState(), day = dailyDay();
-  if (st.today.done) return;
-  try { if (localStorage.getItem("facerace.dailyPopup") === String(day)) return; localStorage.setItem("facerace.dailyPopup", String(day)); } catch {}
-  if (document.querySelector(".modal-bg.open")) return;      // never stack on another dialog
-  const streak = dailyStreak(st), tries = st.today.guesses.length;
-  track("daily_popup_shown");
-  const choice = await dialog({
-    title: `📅 Daily Photo Finish #${day}`,
-    message: (tries ? `You're ${tries} guess${tries > 1 ? "es" : ""} in — finish today's puzzle!` : "Can you work out today's finishing order in 6 guesses? New puzzle every day.") + (streak ? `\n🔥 ${streak} day streak — keep it alive!` : ""),
-    cancelValue: "later",
-    buttons: [{ label: tries ? "▶ Keep playing" : "▶ Play today's puzzle", value: "play", variant: "primary" }, { label: "Maybe later", value: "later", variant: "ghost" }]
-  });
-  track(choice === "play" ? "daily_popup_play" : "daily_popup_dismiss");
-  if (choice === "play") openDaily();
-}
 
 /* ===================== AWARDS & PREDICTIONS ===================== */
 const ordn = n => { const v = n % 100; return n + ((v >= 11 && v <= 13) ? "th" : ({1:"st",2:"nd",3:"rd"}[n % 10] || "th")); };
@@ -3487,6 +3479,7 @@ function showFinish(results){
   $("#challengeBtn").style.display=dailyMode?"none":""; $("#shareBtn").style.display=dailyMode?"none":"";
   if(dailyMode){ $("#rematchBtn").textContent="📋 Share my result"; $("#sameRaceBtn").style.display="none"; $("#finishClose").textContent="Back to Daily"; }
   else $("#finishClose").textContent="Back to setup";
+  { const showDaily=!dailyMode&&!dailyState().today.done; $("#finishDaily").style.display=showDaily?"":"none"; if(showDaily)track("daily_prompt_shown"); }
   fs.scrollTop=0;
   fs.classList.add("show");
   launchConfetti(tournament&&tournament.done&&!demoMode?7500:4200);
@@ -3594,6 +3587,7 @@ function wireRaceUI(){
   $("#sameRaceBtn").onclick=()=>{track("same_race");$("#raceStage").classList.remove("open");setTimeout(()=>launchRace(lastDescriptor),120);};
   $("#challengeBtn").onclick=()=>shareChallenge(null,"finish");
   $("#finishClose").onclick=closeRace;
+  $("#finishDaily").onclick=()=>{ track("daily_prompt_click"); closeRace(); openDaily(); };
   $("#clipBtn").onclick=saveClip;
   $("#raceClose").onclick=closeRace;
   addEventListener("resize",()=>{ if(rd){sizeRaceCanvas(); if(!rd.running)drawFrame(0);} });
@@ -3892,9 +3886,7 @@ function init() {
   renderRacers();
   renderPresets();
   updateDailyCard();
-  const cameFromChallenge = new URLSearchParams(location.search).has("c");
   offerChallengeFromUrl();
-  if (!cameFromChallenge) setTimeout(maybeDailyPopup, 700);
   // unlock audio on first touch
   document.body.addEventListener("touchstart", () => ac(), { once: true });
   document.body.addEventListener("click", () => ac(), { once: true });
