@@ -3282,8 +3282,8 @@ function updateDailyCard() {
 }
 const dailyAvatar = id => { const r = dailyP.cast.find(c => c.id === id); return r ? avatarSrc(r) : ""; };
 
-async function openDaily() {
-  track("daily_open");
+async function openDaily(source) {
+  track("daily_open", { source: typeof source === "string" ? source : "unknown" });
   dailyP = await DailyAPI.getPuzzle();
   dailyPick = null;
   if (dailyState().today.done) dailyP.order = (await DailyAPI.reveal()).order;
@@ -3369,7 +3369,7 @@ async function watchDailyRace() {
   settings.duration = 15; settings.theme = dailyP.theme;
   launchRace(rv.desc);
 }
-$("#dailyCard").onclick = openDaily;
+$("#dailyCard").onclick = () => openDaily("card");
 
 /* ===================== AWARDS & PREDICTIONS ===================== */
 const ordn = n => { const v = n % 100; return n + ((v >= 11 && v <= 13) ? "th" : ({1:"st",2:"nd",3:"rd"}[n % 10] || "th")); };
@@ -3567,7 +3567,7 @@ function closeRace(){
   $("#finishScreen").classList.remove("show");
   document.querySelector('meta[name=theme-color]').setAttribute("content","#0b0e1a");
   renderRacers();
-  if(wasDaily)openDaily();
+  if(wasDaily)openDaily("after_reveal");
 }
 function wireRaceUI(){
   $("#setupRaceBtn").onclick=()=>startRace();
@@ -3587,7 +3587,7 @@ function wireRaceUI(){
   $("#sameRaceBtn").onclick=()=>{track("same_race");$("#raceStage").classList.remove("open");setTimeout(()=>launchRace(lastDescriptor),120);};
   $("#challengeBtn").onclick=()=>shareChallenge(null,"finish");
   $("#finishClose").onclick=closeRace;
-  $("#finishDaily").onclick=()=>{ track("daily_prompt_click"); closeRace(); openDaily(); };
+  $("#finishDaily").onclick=()=>{ track("daily_prompt_click"); closeRace(); openDaily("post_race_prompt"); };
   $("#clipBtn").onclick=saveClip;
   $("#raceClose").onclick=closeRace;
   addEventListener("resize",()=>{ if(rd){sizeRaceCanvas(); if(!rd.running)drawFrame(0);} });
