@@ -3355,12 +3355,24 @@ function renderTourPanel() {
    Everything that decides the answer goes through DailyAPI so a server can take over
    later (see DAILY_BACKEND.md): the page would then only ever receive the feedback
    for a guess, and the full race (which contains the answer) only after the game ends. */
-const DAILY_KEY = "facerace.daily.v1", DAILY_EPOCH = Date.UTC(2026, 11, 11), DAILY_TRIES = 6;
+const DAILY_KEY = "facerace.daily.v1", DAILY_TRIES = 6;
 /* Puzzles #1–#2 had 8 racers; from #3 on there are 6 (8 was too hard). Old days keep their size so nobody's game changes mid-day. */
 const dailyN = day => day < 3 ? 8 : 6;
 const DAILY_POOL = [["Rocket","🚀"],["Taco","🌮"],["Ghost","👻"],["Pizza","🍕"],["Robot","🤖"],["Duck","🦆"],["Fox","🦊"],["Panda","🐼"],["Frog","🐸"],["Unicorn","🦄"],["Dino","🦖"],["Octopus","🐙"],["Penguin","🐧"],["Donut","🍩"],["Alien","👽"],["Banana","🍌"],["Cactus","🌵"],["Crab","🦀"],["Llama","🦙"],["Burger","🍔"],["Wizard","🧙"],["Ninja","🥷"],["Pumpkin","🎃"],["Cat","🐱"]];
-const dailyDay = () => Math.max(1, Math.floor((Date.now() - DAILY_EPOCH) / 864e5) + 1);
-const dailyNextMs = () => DAILY_EPOCH + dailyDay() * 864e5 - Date.now();
+/* The puzzle changes at midnight US Eastern time (handles daylight saving). Puzzle #1 was the Eastern date 2026-12-10. */
+const DAILY_START = Date.UTC(2026, 11, 10);
+const _etFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+function etParts(ms) { const o = {}; _etFmt.formatToParts(ms).forEach(p => { if (p.type !== "literal") o[p.type] = +p.value; }); return o; }
+const dailyDay = () => { const e = etParts(Date.now()); return Math.max(1, Math.round((Date.UTC(e.year, e.month - 1, e.day) - DAILY_START) / 864e5) + 1); };
+function dailyNextMs() {
+  const now = Date.now(); let e = etParts(now);
+  let t = now + ((24 - e.hour) * 3600 - e.minute * 60 - e.second) * 1000 - (now % 1000);
+  for (let k = 0; k < 3; k++) {          // correct for a 23/25-hour day when clocks change
+    e = etParts(t); const off = (e.hour * 3600 + e.minute * 60 + e.second) * 1000;
+    if (!off) break; t += off < 43200000 ? -off : 86400000 - off;
+  }
+  return Math.max(0, t - now);
+}
 
 function dailyBuildLocal(day) {
   const N = dailyN(day);
