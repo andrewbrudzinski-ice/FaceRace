@@ -13,8 +13,8 @@ one object: `DailyAPI` in `index.html` (`getPuzzle`, `score`, `reveal`).
 ## Endpoints (3, mapping 1:1 to `DailyAPI`)
 | Call | Request | Response |
 |---|---|---|
-| `getPuzzle` | `GET /api/daily` | `{ day, cast[8], theme, clue }` — **no order** |
-| `score` | `POST /api/daily/guess` `{ day, ids[8], playerId }` | `{ fb: [2,1,0,…], guessesUsed, done, won }` |
+| `getPuzzle` | `GET /api/daily` | `{ day, cast[N], theme, clue }` — **no order** |
+| `score` | `POST /api/daily/guess` `{ day, ids[N], playerId }` | `{ fb: [2,1,0,…], guessesUsed, done, won }` |
 | `reveal` | `GET /api/daily/reveal?day=N&playerId=…` | `{ order, descriptor }` — **only** if that player's game is over (solved or 6 guesses used) |
 
 The server counts guesses per player and refuses a 7th guess or an early `reveal`. The race descriptor
@@ -31,7 +31,7 @@ Because `buildRace` is deterministic, the server can run the same JS (Node/Worke
 2. **Service worker:** make sure `sw.js` does *not* cache `/api/*` (network-only), and fall back to the local
    puzzle (or a "needs connection" message) when offline.
 3. Player identity: start with an anonymous random `playerId` in localStorage; add sign-in later.
-4. Rate-limit `/guess` per `playerId` + IP; validate `ids` are exactly the 8 cast ids.
+4. Rate-limit `/guess` per `playerId` + IP; validate `ids` are exactly the N cast ids.
 5. Cron / lazy-create the next day's puzzle at 00:00 UTC (the client countdown already targets UTC midnight).
 
 ## What it unlocks afterwards
