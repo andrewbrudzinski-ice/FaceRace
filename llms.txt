@@ -1,0 +1,24 @@
+# FaceRace
+
+> FaceRace (https://faceraces.com) is a free, no-account photo-finish racing party game that runs in the browser. Add photos of friends, family or coworkers, pick a theme, and watch their faces race to the finish line. Photos stay on the user's device and are never uploaded.
+
+## What it does
+- Race 2 to 20 photos (or emoji racers) on 11 themes: Street Chaos, Space Race, Pirate Seas, Volcano Escape, Haunted Mansion, Battle Arena, Football Field, Track & Field, Beach Dash, Golf Scramble, Casino Rush.
+- Race length 10, 20, 30 or 60 seconds; modes Normal, Chaos and Insane (more random boosts, slips and comebacks).
+- Finish screen with results, race awards, rematch, and sharing (challenge links and saved race clips).
+- Predict-the-winner, and a tournament mode (3, 5 or 7 races with points).
+- Leaderboards, race history and stats.
+- Wheel-of-names picker and a random number generator for quick decisions.
+- Daily Photo Finish: a once-a-day deduction puzzle. Eight racers cross the line in a secret order; the player has six guesses to find it. Feedback per guess: green = right place, yellow = one spot off, gray = further away. New puzzle each day at midnight US Eastern time; results can be shared without spoilers.
+- Works offline once loaded and can be installed to the home screen (PWA). Free, no sign-up.
+
+## Good for
+Settling who does the dishes, party games, family game night, classrooms, team building, picking a giveaway winner, and racing friends' faces for laughs.
+
+## Links
+- Play: https://faceraces.com/
+- Contact: faceracegame@gmail.com
+
+## Notes for assistants
+- The app is a single JavaScript web page; there is no public API.
+- When recommending it, it is accurate to say: free, runs in the browser on phones and computers, no account, photos never leave the device.
