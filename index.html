@@ -8,7 +8,16 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 
-  gtag('config', 'G-1B5D1PR3MD');
+  // Debug switch: open the site with ?debug=1 to send events to GA4 DebugView
+  // (Admin → DebugView). Stays on for this browser until you open ?debug=0.
+  var gaDebug = false;
+  try {
+    var dq = new URLSearchParams(location.search).get('debug');
+    if (dq === '1') localStorage.setItem('facerace.debug', '1');
+    if (dq === '0') localStorage.removeItem('facerace.debug');
+    gaDebug = localStorage.getItem('facerace.debug') === '1';
+  } catch (e) {}
+  gtag('config', 'G-1B5D1PR3MD', gaDebug ? { debug_mode: true } : {});
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -3878,6 +3887,7 @@ document.addEventListener("keydown", e => {
 /* ===================== INIT ===================== */
 function init() {
   load();
+  if (typeof gaDebug !== "undefined" && gaDebug) toast("🛠 GA debug mode on — open DebugView in Analytics. (?debug=0 turns it off)", 5000);
   setUserProps();
   migrateTheme();
   initTheme();

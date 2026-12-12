@@ -22,3 +22,8 @@ Property: `G-1B5D1PR3MD`. Event parameters only appear in reports once registere
 
 Key funnels: `demo_race` → `racer_added` → `first_race_finished` → `challenge_share`;
 and `challenge_landing` → `challenge_accepted` → `race_finish`.
+
+## Debugging
+Open `https://faceraces.com/?debug=1` on any device, then watch **Admin → DebugView** in GA4: every event
+appears live with all its parameters. A toast confirms debug mode is on. It stays on for that browser until
+you open `?debug=0`. Normal visitors are never in debug mode.
