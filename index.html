@@ -922,6 +922,9 @@ input { font-family: inherit; }
       <div class="opt-pill">🔊 Sound
         <div class="switch" id="lobbySound" role="switch" tabindex="0" aria-checked="true"><div class="knob"></div></div>
       </div>
+      <div class="opt-pill">🎵 Music
+        <div class="switch" id="lobbyMusic" role="switch" tabindex="0" aria-checked="true"><div class="knob"></div></div>
+      </div>
     </div>
   </div>
   <div class="lobby-foot">
@@ -1029,7 +1032,7 @@ const PRESET_KEY = "pictureRace.presets.v1";
 let racers = [];      // {id, name, img, wins, podiums, races}
 let history = [];     // {ts, winner:{name,img}, podium:[...]}
 let presets = [];     // {id, name, ts, racers:[{name,img}]}
-let settings = { duration: 20, theme: "track", events: true, sound: true, bg: null };
+let settings = { duration: 20, theme: "track", events: true, sound: true, music: true, bg: null };
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -3098,36 +3101,164 @@ const THEME_ORDER=["street","football","space","ocean","volcano","haunted","aren
 /* =====================================================================
    THEME-FLAVORED AUDIO  (WebAudio synth — no assets, respects toggle)
    ===================================================================== */
-/* Ambience is a soft, low-volume SINE pad (root + a fifth) through a lowpass,
-   with a slow tremolo so it gently breathes instead of buzzing. Sine-only +
-   lowpass means there are no harsh harmonics — it sits warmly under the sfx. */
-let ambienceNodes=null;
-function audioStartTheme(theme){
-  audioStopTheme();
-  const ctx=ac(); if(!ctx||!theme.audio)return;
-  try{
-    const t=ctx.currentTime;
-    const master=ctx.createGain(); master.gain.value=0.0001; master.connect(ctx.destination);
-    master.gain.exponentialRampToValueAtTime(0.05, t+2.0);           // quiet, slow fade-in
-    const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=520; lp.Q.value=0.3; lp.connect(master);
-    const root=theme.audio.root;
-    const o1=ctx.createOscillator(); o1.type="sine"; o1.frequency.value=root/2;      // low root
-    const o2=ctx.createOscillator(); o2.type="sine"; o2.frequency.value=root*0.75;    // a fifth below root
-    const g1=ctx.createGain(); g1.gain.value=0.6; const g2=ctx.createGain(); g2.gain.value=0.45;
-    o1.connect(g1); g1.connect(lp); o2.connect(g2); g2.connect(lp);
-    // slow tremolo on the master so the pad swells and recedes
-    const trem=ctx.createOscillator(); trem.type="sine"; trem.frequency.value=0.12;
-    const tg=ctx.createGain(); tg.gain.value=0.018; trem.connect(tg); tg.connect(master.gain); // small depth around the 0.05 base
-    o1.start(t); o2.start(t); trem.start(t);
-    ambienceNodes={master,o1,o2,trem};
-  }catch{}
+/* ---------------------------------------------------------------------
+   THEME MUSIC — a small synthesizer + step sequencer (no audio files).
+   Every theme has its own tempo, key, instrument and an 8-bar loop. The tunes
+   are original compositions, except Arena (Beethoven's "Ode to Joy") and Golf
+   (Beethoven's "Für Elise"), which are public-domain melodies; they are
+   played by this synth, so there is no recording to license. Notes are plucked
+   or bell-like with short decays (no sustained drones, so nothing buzzes).
+   Melody tokens: a number = scale degree (1 = tonic), "." = rest, "E5" = note.
+   Chords: "<semitones from root><m|M|7>".
+   --------------------------------------------------------------------- */
+const MUSIC_SCALES = { minP: [0,3,5,7,10], majP: [0,2,4,7,9], maj: [0,2,4,5,7,9,11] };
+const MUSIC_CHORD = { m: [0,3,7], M: [0,4,7], "7": [0,4,7,10] };
+const NOTE_BASE = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const MUSIC = {
+  street:  { bpm:142, root:57, scale:"minP", lead:"pluck", bass:"eighth", drums:"drive", swing:.08,
+    chords:"0m 8M 10M 0m 0m 8M 10M 0m", form:"abcd abcd",
+    bars:{ a:"6 . 7 . 9 . 7 6", b:"7 . 6 . 7 . 6 .", c:"8 . 10 . 8 . 5 .", d:"6 7 6 5 4 . . ." } },
+  football:{ bpm:118, root:62, scale:"majP", lead:"organ", bass:"ompah", drums:"drive",
+    chords:"0M 5M 7M 0M 0M 5M 7M 0M", form:"abcd abcd",
+    bars:{ a:"4 . . 4 6 . 8 .", b:"5 . . 5 6 . 5 .", c:"7 . . 7 4 . 7 .", d:"8 . 6 . 4 . 6 ." } },
+  space:   { bpm:94, root:62, scale:"minP", lead:"bell", arp:"up", bass:"root", drums:"none",
+    chords:"0m 8M 3M 10M 0m 8M 3M 10M", form:"abcd abcd",
+    bars:{ a:"6 . . . 7 . 6 .", b:"7 . . . 6 . . .", c:"9 . . . 7 . . .", d:"8 . . . 5 . 4 ." } },
+  ocean:   { bpm:126, root:62, scale:"minP", lead:"pluck", bass:"ompah", drums:"soft", swing:.12,
+    chords:"0m 10M 0m 10M 0m 10M 5m 0m", form:"abcb abed",
+    bars:{ a:"6 . 6 7 . 6 . 4", b:"5 . 5 8 . 5 . 3", c:"7 . 7 8 . 7 . 6", d:"6 . 4 . 6 . . .", e:"8 . 8 9 . 8 . 6" } },
+  volcano: { bpm:134, root:64, scale:"minP", lead:"pluck", bass:"eighth", drums:"drive",
+    chords:"0m 8M 10M 0m 0m 8M 10M 0m", form:"abcd abcd",
+    bars:{ a:"1 . 2 . 4 . 3 .", b:"2 . 1 . 2 . 1 .", c:"5 . 3 . 5 . 3 .", d:"6 . 4 . 2 . 1 ." } },
+  haunted: { bpm:104, root:57, scale:"minP", lead:"bell", bass:"root", drums:"none",
+    chords:"0m 5m 0m 5m 0m 8M 5m 0m", form:"abab acbd",
+    bars:{ a:"6 . 9 . 7 . 6 .", b:"8 . 6 . 8 . 6 .", c:"7 . 6 . 7 . 6 .", d:"6 . 4 . 2 . 1 ." } },
+  arena:   { bpm:112, root:67, scale:"maj", lead:"pluck", bass:"ompah", drums:"soft",        /* Ode to Joy (public domain) */
+    chords:"0M 77 0M 77 0M 77 0M 0M", form:"abcd abce",
+    bars:{ a:"3 . 3 . 4 . 5 .", b:"5 . 4 . 3 . 2 .", c:"1 . 1 . 2 . 3 .", d:"3 . . 2 2 . . .", e:"2 . . 1 1 . . ." } },
+  track:   { bpm:156, root:60, scale:"majP", lead:"pluck", bass:"eighth", drums:"drive",
+    chords:"0M 5M 7M 0M 0M 5M 7M 0M", form:"abcd abcd",
+    bars:{ a:"4 4 6 . 8 8 6 .", b:"5 5 6 . 5 5 6 .", c:"4 4 7 . 4 4 7 .", d:"6 4 3 2 1 . . ." } },
+  beach:   { bpm:100, root:65, scale:"majP", lead:"flute", bass:"root", drums:"soft", swing:.15,
+    chords:"0M 5M 7M 0M 0M 5M 7M 0M", form:"abcd abcd",
+    bars:{ a:"3 . 4 . 3 . 1 .", b:"5 . 6 . 5 . 6 .", c:"4 . 2 . 4 . 7 .", d:"6 . 4 . 3 . 1 ." } },
+  golf:    { bpm:128, root:57, lead:"pluck", bass:"root", drums:"none",                          /* Für Elise (public domain) */
+    chords:"0m 0m 7M 0m 0m 0m 7M 0m", form:"abcd ebfg",
+    bars:{ a:"E5 D#5 E5 D#5 E5 B4 D5 C5", b:"A4 . . C4 E4 A4 . .", c:"B4 . . E4 G#4 B4 . .", d:"C5 . . E4 E5 D#5 E5 D#5",
+           e:"E5 B4 D5 C5 A4 . . .", f:"B4 . . E4 C5 B4 A4 .", g:"A4 . . . . . . ." } },
+  casino:  { bpm:108, root:60, scale:"minP", lead:"bell", bass:"walk", drums:"soft", swing:.16,
+    chords:"0m 5m 10M 0m 0m 5m 10M 0m", form:"abcd abcd",
+    bars:{ a:"6 . 7 . 9 . 7 6", b:"8 . 6 . 8 . 6 .", c:"10 . 8 . 5 . 8 .", d:"7 6 . 4 . 6 . ." } }
+};
+const MUSIC_VOL = 1.7;   // overall music loudness (sfx sit on top of it)
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+const wrapMidi = (m, lo, hi) => { while (m > hi) m -= 12; while (m < lo) m += 12; return m; };
+function musicParse(spec) {
+  if (spec._p) return spec._p;
+  const sc = MUSIC_SCALES[spec.scale || "majP"], n = sc.length;
+  const degMidi = d => { const i = d > 0 ? d - 1 : d; return spec.root + sc[((i % n) + n) % n] + 12 * Math.floor(i / n); };
+  const tok = t => {
+    if (t === ".") return null;
+    if (/^-?\d+$/.test(t)) return degMidi(+t);
+    const m = /^([A-G])([#b]?)(\d)$/.exec(t); if (!m) return null;
+    return 12 * (+m[3] + 1) + NOTE_BASE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+  };
+  const bars = {}; for (const k in spec.bars) bars[k] = spec.bars[k].split(/\s+/).map(tok);
+  const mel = spec.form.replace(/\s+/g, "").split("").map(k => bars[k]);
+  const chords = spec.chords.split(/\s+/).map(c => { const m = /^(\d+)([mM7])$/.exec(c); return { root: spec.root + (+m[1]), tones: MUSIC_CHORD[m[2]] }; });
+  return spec._p = { mel, chords, step: 60 / spec.bpm / 2, bars: mel.length };
 }
-function audioStopTheme(){
-  if(!ambienceNodes)return; const ctx=audioCtx;
-  try{ if(ctx)ambienceNodes.master.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.4);
-    const n=ambienceNodes; setTimeout(()=>{try{n.o1.stop();n.o2.stop();n.trem.stop();}catch{}},600);
-  }catch{}
-  ambienceNodes=null;
+/* One oscillator note with a soft attack and exponential decay (optionally lowpassed). */
+function mTone(ctx, bus, type, f, t, atk, dur, vol, lp) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  if (lp) { const fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = lp; g.connect(fl); fl.connect(bus); }
+  else g.connect(bus);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function mInst(ctx, bus, kind, f, t, vol) {
+  if (kind === "bell")  { mTone(ctx,bus,"sine",f,t,.004,1.1,vol); mTone(ctx,bus,"sine",f*2,t,.004,.5,vol*.28); mTone(ctx,bus,"sine",f*3.01,t,.004,.22,vol*.1); }
+  else if (kind === "organ") { mTone(ctx,bus,"sine",f,t,.02,.42,vol,3500); mTone(ctx,bus,"sine",f*2,t,.02,.4,vol*.35,3500); mTone(ctx,bus,"sine",f*3,t,.02,.3,vol*.12,3500); }
+  else if (kind === "flute") { mTone(ctx,bus,"sine",f,t,.05,.6,vol); mTone(ctx,bus,"sine",f*2,t,.05,.3,vol*.12); }
+  else if (kind === "bass")  mTone(ctx,bus,"triangle",f,t,.008,.4,vol,650);
+  else if (kind === "stab")  mTone(ctx,bus,"triangle",f,t,.005,.18,vol,1800);
+  else mTone(ctx,bus,"triangle",f,t,.005,.32,vol,2600);                       // pluck
+}
+function mKick(ctx, bus, t, vol) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + .12);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + .17);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + .2);
+}
+function mNoise(ctx, bus, noise, t, dur, vol, type, freq, q) {
+  const src = ctx.createBufferSource(); src.buffer = noise;
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || .7;
+  const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(bus); src.start(t); src.stop(t + dur + .02);
+}
+/* Output chain: bus → master → destination, plus a light echo for warmth. */
+function musicRig(ctx, dest) {
+  const master = ctx.createGain(); master.gain.value = MUSIC_VOL; master.connect(dest);
+  const bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
+  const echo = ctx.createDelay(1); echo.delayTime.value = .24;
+  const fb = ctx.createGain(); fb.gain.value = .28; const wet = ctx.createGain(); wet.gain.value = .2;
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
+  bus.connect(echo); echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(wet); wet.connect(master);
+  const len = Math.floor(ctx.sampleRate * .12), noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return { master, bus, noise };
+}
+function scheduleMusicStep(ctx, rig, spec, p, i, t) {
+  const bar = Math.floor(i / 8) % p.bars, pos = i % 8, ch = p.chords[bar % p.chords.length];
+  const T = t + (spec.swing || 0) * p.step * (pos % 2), bus = rig.bus;
+  const n = p.mel[bar][pos];
+  if (n != null) mInst(ctx, bus, spec.lead, midiHz(n), T, .085);
+  // arpeggio sparkle
+  if (spec.arp === "up" && pos % 2 === 0) {
+    const k = [0, 1, 2, 1][pos / 2], note = wrapMidi(ch.root + ch.tones[k], 72, 84);
+    mInst(ctx, bus, "bell", midiHz(note), T, .03);
+  }
+  // bass
+  const br = wrapMidi(ch.root, 40, 55);
+  if (spec.bass === "root") { if (pos === 0) mInst(ctx, bus, "bass", midiHz(br), T, .11); else if (pos === 4) mInst(ctx, bus, "bass", midiHz(br), T, .07); }
+  else if (spec.bass === "eighth") mInst(ctx, bus, "bass", midiHz(br), T, pos === 0 ? .11 : pos % 2 ? .05 : .08);
+  else if (spec.bass === "ompah") {
+    if (pos === 0 || pos === 4) mInst(ctx, bus, "bass", midiHz(pos === 4 ? br + 7 : br), T, .1);
+    if (pos === 2 || pos === 6) { const base = wrapMidi(ch.root, 58, 69); ch.tones.slice(0, 3).forEach(tn => mInst(ctx, bus, "stab", midiHz(base + tn), T, .028)); }
+  } else if (spec.bass === "walk" && pos % 2 === 0) mInst(ctx, bus, "bass", midiHz(br + ch.tones[[0, 1, 2, 1][pos / 2]]), T, .1);
+  // drums
+  if (spec.drums === "soft") {
+    if (pos === 0) mKick(ctx, bus, T, .07);
+    if (pos === 2 || pos === 6) mNoise(ctx, bus, rig.noise, T, .04, .02, "highpass", 7500);
+  } else if (spec.drums === "drive") {
+    if (pos === 0 || pos === 4) mKick(ctx, bus, T, .11);
+    if (pos === 2 || pos === 6) mNoise(ctx, bus, rig.noise, T, .09, .04, "bandpass", 1700, .9);
+    if (pos % 2) mNoise(ctx, bus, rig.noise, T, .035, .022, "highpass", 7500);
+  }
+}
+let musicRT = null;
+function audioStartTheme(theme) {
+  audioStopTheme();
+  if (settings.music === false) return;
+  const ctx = ac(); if (!ctx) return;
+  const spec = MUSIC[theme.id]; if (!spec) return;
+  try {
+    const p = musicParse(spec), rig = musicRig(ctx, ctx.destination), t0 = ctx.currentTime;
+    rig.master.gain.setValueAtTime(0.0001, t0); rig.master.gain.linearRampToValueAtTime(MUSIC_VOL, t0 + 1.2);   // gentle fade-in
+    let i = 0, next = t0 + .12;
+    const timer = setInterval(() => { while (next < ctx.currentTime + .25) { scheduleMusicStep(ctx, rig, spec, p, i, next); next += p.step; i++; } }, 60);
+    musicRT = { timer, rig, ctx };
+  } catch { musicRT = null; }
+}
+function audioStopTheme() {
+  const m = musicRT; if (!m) return; musicRT = null;
+  clearInterval(m.timer);
+  try { const t = m.ctx.currentTime; m.rig.master.gain.cancelScheduledValues(t); m.rig.master.gain.setValueAtTime(Math.max(.0001, m.rig.master.gain.value), t); m.rig.master.gain.exponentialRampToValueAtTime(0.0001, t + .4); } catch {}
+  setTimeout(() => { try { m.rig.master.disconnect(); } catch {} }, 700);
 }
 /* A melodic note in the active theme's key/scale — always a soft triangle so
    themes stay musically distinct (different root/scale) without harshness. */
@@ -3538,6 +3669,7 @@ function buildLobby(){
   $("#lobbyModeTag").textContent=RACE_MODES[settings.raceMode||"normal"].tagline;
   // sound mirror
   const sw=$("#lobbySound"); sw.classList.toggle("on",settings.sound); sw.setAttribute("aria-checked",settings.sound?"true":"false");
+  setSwitch2("#lobbyMusic",settings.music!==false);
   $("#lobbyRacerCount").textContent=`${racers.length} racer${racers.length===1?"":"s"}`;
   updateLobbyPredict();
   renderLobbyFormat();
@@ -3589,6 +3721,7 @@ function wireRaceUI(){
   $("#lobbyRandom").onclick=()=>{ settings.theme=THEME_ORDER[(Math.random()*THEME_ORDER.length)|0]; saveSettings(); buildLobby(); syncSetupTheme();
     const grid=$("#lobbyThemes"); const sel=grid.querySelector(".theme-card.sel"); if(sel)sel.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"}); beep(720,0.06); toast(`🎲 ${THEMES[settings.theme].name}`); };
   setSwitch("#lobbySound",settings.sound,v=>{settings.sound=v;saveSettings();setSwitch2("#soundSwitch",v);});
+  setSwitch("#lobbyMusic",settings.music!==false,v=>{settings.music=v;saveSettings();});
   $("#rematchBtn").onclick=()=>{
     if(dailyMode){ shareDaily(); return; }
     if(tournament&&!demoMode){
