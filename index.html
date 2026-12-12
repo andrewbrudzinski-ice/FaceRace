@@ -496,7 +496,7 @@ input { font-family: inherit; }
 .d-streak { font-weight: 800; font-size: 14px; color: var(--gold); }
 .d-how { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0 2px 10px; }
 .d-clue { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
-.d-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin-bottom: 6px; }
+.d-row { display: grid; grid-template-columns: repeat(var(--n, 8), 1fr); gap: 5px; margin-bottom: 6px; }
 .d-head span { text-align: center; font-size: 10px; font-weight: 800; color: var(--muted); }
 .d-tile { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; background: var(--panel-2); border: 2px solid var(--line); padding: 0; }
 .d-tile img { width: 78%; height: 78%; border-radius: 50%; object-fit: cover; }
@@ -504,7 +504,7 @@ input { font-family: inherit; }
 .d-tile.g1 { background: #b98b0f; border-color: #ffd23f; }
 .d-tile.g0 { background: #2a2f4a; }
 .d-tile.empty { border-style: dashed; }
-.d-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+.d-tray { display: grid; grid-template-columns: repeat(var(--tray, 4), 1fr); gap: 8px; margin: 14px 0; }
 .d-chip { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--text); }
 .d-chip img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; }
 .d-chip:active { transform: scale(.93); }
@@ -3220,32 +3220,35 @@ function renderTourPanel() {
 }
 
 /* ===================== DAILY PHOTO FINISH =====================
-   A Wordle-style deduction puzzle: 8 racers, 6 guesses to find the finishing order.
+   A Wordle-style deduction puzzle: 6 racers (8 before puzzle #3), 6 guesses to find the finishing order.
    Everything that decides the answer goes through DailyAPI so a server can take over
    later (see DAILY_BACKEND.md): the page would then only ever receive the feedback
    for a guess, and the full race (which contains the answer) only after the game ends. */
-const DAILY_KEY = "facerace.daily.v1", DAILY_EPOCH = Date.UTC(2026, 11, 11), DAILY_N = 8, DAILY_TRIES = 6;
+const DAILY_KEY = "facerace.daily.v1", DAILY_EPOCH = Date.UTC(2026, 11, 11), DAILY_TRIES = 6;
+/* Puzzles #1–#2 had 8 racers; from #3 on there are 6 (8 was too hard). Old days keep their size so nobody's game changes mid-day. */
+const dailyN = day => day < 3 ? 8 : 6;
 const DAILY_POOL = [["Rocket","🚀"],["Taco","🌮"],["Ghost","👻"],["Pizza","🍕"],["Robot","🤖"],["Duck","🦆"],["Fox","🦊"],["Panda","🐼"],["Frog","🐸"],["Unicorn","🦄"],["Dino","🦖"],["Octopus","🐙"],["Penguin","🐧"],["Donut","🍩"],["Alien","👽"],["Banana","🍌"],["Cactus","🌵"],["Crab","🦀"],["Llama","🦙"],["Burger","🍔"],["Wizard","🧙"],["Ninja","🥷"],["Pumpkin","🎃"],["Cat","🐱"]];
 const dailyDay = () => Math.max(1, Math.floor((Date.now() - DAILY_EPOCH) / 864e5) + 1);
 const dailyNextMs = () => DAILY_EPOCH + dailyDay() * 864e5 - Date.now();
 
 function dailyBuildLocal(day) {
+  const N = dailyN(day);
   const seed = (Math.imul(day, 2654435761) ^ 0x5bd1e995) >>> 0;
   const rng = mulberry32(seed ^ 0xA5A5A5);
   const pool = DAILY_POOL.slice();
   for (let i = pool.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const cast = pool.slice(0, DAILY_N).map(([name, emoji]) => ({ id: "d-" + name.toLowerCase(), name, img: null, emoji, wins: 0, podiums: 0, races: 0 }));
+  const cast = pool.slice(0, N).map(([name, emoji]) => ({ id: "d-" + name.toLowerCase(), name, img: null, emoji, wins: 0, podiums: 0, races: 0 }));
   const theme = THEME_ORDER[day % THEME_ORDER.length];
-  const desc = () => buildRace(seed, DAILY_N, { duration: 15, mode: "normal", theme, eventsOn: true });
+  const desc = () => buildRace(seed, N, { duration: 15, mode: "normal", theme, eventsOn: true });
   const order = desc().order.map(i => cast[i].id);          // winner first
-  const crng = mulberry32(seed ^ 0x77777), ri = (crng() * DAILY_N) | 0, pos = order.indexOf(cast[ri].id);
-  const clue = `${cast[ri].name} finishes in the ${pos < DAILY_N / 2 ? "top" : "bottom"} half.`;
-  return { day, cast, theme, clue, order, desc };
+  const crng = mulberry32(seed ^ 0x77777), ri = (crng() * N) | 0, pos = order.indexOf(cast[ri].id);
+  const clue = `${cast[ri].name} finishes in the ${pos < N / 2 ? "top" : "bottom"} half.`;
+  return { day, n: N, cast, theme, clue, order, desc };
 }
 /* The only place that knows the answer. Swap these three for fetch() calls to a server later. */
 const DailyAPI = {
   _p: null,
-  async getPuzzle() { const d = dailyDay(); if (!this._p || this._p.day !== d) this._p = dailyBuildLocal(d); const { day, cast, theme, clue } = this._p; return { day, cast, theme, clue }; },
+  async getPuzzle() { const d = dailyDay(); if (!this._p || this._p.day !== d) this._p = dailyBuildLocal(d); const { day, n, cast, theme, clue } = this._p; return { day, n, cast, theme, clue }; },
   async score(guessIds) {            // → [2 = right place, 1 = one spot off, 0 = further]
     const a = this._p.order;
     return guessIds.map((id, i) => id === a[i] ? 2 : Math.abs(a.indexOf(id) - i) === 1 ? 1 : 0);
@@ -3309,16 +3312,17 @@ function closeDaily() { $("#dailyStage").classList.remove("open"); clearInterval
 function fmtCountdown(ms) { ms = Math.max(0, ms); const h = (ms / 36e5) | 0, m = ((ms % 36e5) / 6e4) | 0, s = ((ms % 6e4) / 1e3) | 0; return [h, m, s].map(v => String(v).padStart(2, "0")).join(":"); }
 
 function renderDaily() {
-  const st = dailyState(), t = st.today, streak = dailyStreak(st);
+  const st = dailyState(), t = st.today, streak = dailyStreak(st), N = dailyP.n;
+  const body = $("#dailyBody"); body.style.setProperty("--n", N); body.style.setProperty("--tray", N <= 6 ? 3 : 4);
   const row = g => `<div class="d-row">${g.ids.map((id, i) => `<div class="d-tile g${g.fb[i]}"><img src="${dailyAvatar(id)}" alt=""></div>`).join("")}</div>`;
   let h = `<div class="d-top"><button class="icon-btn" id="dailyClose" aria-label="Close">✕</button><h2>📅 Daily Photo Finish #${t.day}</h2><div class="d-streak">🔥 ${streak}</div></div>
-    <p class="d-how">Put all ${DAILY_N} racers in the order you think they'll finish. 🟩 right place · 🟨 one spot off · ⬛ further away. You have ${DAILY_TRIES} guesses.</p>
+    <p class="d-how">Put all ${N} racers in the order you think they'll finish. 🟩 right place · 🟨 one spot off · ⬛ further away. You have ${DAILY_TRIES} guesses.</p>
     <div class="d-clue">💡 Today's clue: ${escapeHtml(dailyP.clue)}</div>
-    <div class="d-row d-head">${Array.from({ length: DAILY_N }, (_, i) => `<span>${i === 0 ? "🏆" : i + 1}</span>`).join("")}</div>
+    <div class="d-row d-head">${Array.from({ length: N }, (_, i) => `<span>${i === 0 ? "🏆" : i + 1}</span>`).join("")}</div>
     ${t.guesses.map(row).join("")}`;
 
   if (!t.done) {
-    if (!dailyPick) { const last = t.guesses[t.guesses.length - 1]; dailyPick = Array.from({ length: DAILY_N }, (_, i) => last && last.fb[i] === 2 ? last.ids[i] : null); }
+    if (!dailyPick) { const last = t.guesses[t.guesses.length - 1]; dailyPick = Array.from({ length: N }, (_, i) => last && last.fb[i] === 2 ? last.ids[i] : null); }
     const used = new Set(dailyPick.filter(Boolean));
     const full = dailyPick.every(Boolean);
     h += `<div class="d-row" id="dailySlots" style="margin-top:10px">${dailyPick.map((id, i) => `<button class="d-tile ${id ? "" : "empty"}" data-slot="${i}" aria-label="Slot ${i + 1}">${id ? `<img src="${dailyAvatar(id)}" alt="">` : ""}</button>`).join("")}</div>

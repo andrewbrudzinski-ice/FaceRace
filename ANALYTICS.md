@@ -27,3 +27,9 @@ and `challenge_landing` → `challenge_accepted` → `race_finish`.
 Open `https://faceraces.com/?debug=1` on any device, then watch **Admin → DebugView** in GA4: every event
 appears live with all its parameters. A toast confirms debug mode is on. It stays on for that browser until
 you open `?debug=0`. Normal visitors are never in debug mode.
+
+## Owner page
+`https://faceraces.com/owner.html` — unlisted, `noindex`, not linked from the site. Shows today's puzzle number,
+the live build, your debug-mode state, shortcuts (GA, Looker Studio, debug on/off) and your Looker Studio
+dashboard (paste the report link once; it is stored only in that browser). The numbers are protected by Google
+sharing settings, not by the page, so keep the Looker report shared with your own account only.
