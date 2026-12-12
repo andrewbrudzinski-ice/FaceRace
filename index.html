@@ -1039,8 +1039,25 @@ const $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 /* Google Analytics event helper — sends counts/categories only, never names. */
+/* Your own counter (see COLLECTOR_SETUP.md). Leave empty to switch it off. Events are sent as a tiny
+   anonymous message: event name, a few settings (theme, mode…) and a random visitor id — never names or photos. */
+const COLLECTOR_URL = "https://script.google.com/macros/s/AKfycbz78GlvEaBVqAmZTZTK3otkuuELhLCQUAUd1SHxzosXdEDnPNlikp-ATpBUTe5Xdx_mEQ/exec";
+function visitorId() {
+  try { let v = localStorage.getItem("facerace.vid"); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem("facerace.vid", v); } return v; }
+  catch { return "anon"; }
+}
+function collect(name, params) {
+  if (!COLLECTOR_URL) return;
+  try {
+    if (localStorage.getItem("facerace.internal") === "1") return;        // owner's own devices aren't counted
+    const body = JSON.stringify({ v: visitorId(), events: [{ n: name, p: params || {} }] });
+    if (navigator.sendBeacon) navigator.sendBeacon(COLLECTOR_URL, new Blob([body], { type: "text/plain" }));
+    else fetch(COLLECTOR_URL, { method: "POST", mode: "no-cors", body, keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});
+  } catch {}
+}
 function track(name, params) {
   try { if (typeof gtag === "function") gtag("event", name, params || {}); } catch {}
+  collect(name, params);
 }
 /* GA4 user properties — segment reports by how people use the site.
    (Register these as custom dimensions in GA4: Admin → Custom definitions.) */
@@ -4036,6 +4053,7 @@ document.addEventListener("keydown", e => {
 /* ===================== INIT ===================== */
 function init() {
   load();
+  collect("app_open", { installed: !!(matchMedia("(display-mode: standalone)").matches || navigator.standalone) });
   if (typeof gaDebug !== "undefined" && gaDebug) toast("🛠 GA debug mode on — open DebugView in Analytics. (?debug=0 turns it off)", 5000);
   setUserProps();
   migrateTheme();
