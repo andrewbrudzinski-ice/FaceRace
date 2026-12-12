@@ -32,7 +32,7 @@ Because `buildRace` is deterministic, the server can run the same JS (Node/Worke
    puzzle (or a "needs connection" message) when offline.
 3. Player identity: start with an anonymous random `playerId` in localStorage; add sign-in later.
 4. Rate-limit `/guess` per `playerId` + IP; validate `ids` are exactly the N cast ids.
-5. Cron / lazy-create the next day's puzzle at 00:00 UTC (the client countdown already targets UTC midnight).
+5. Cron / lazy-create the next day's puzzle at midnight US Eastern time (the client already uses America/New_York, DST-aware, for the puzzle number and countdown).
 
 ## What it unlocks afterwards
 - **Cheat-proof answers** (above).

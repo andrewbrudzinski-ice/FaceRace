@@ -49,7 +49,7 @@
   <h2>Live status</h2>
   <div class="stat">
     <div><b id="stDaily">–</b><span>Today's Daily Photo Finish</span></div>
-    <div><b id="stNext">–</b><span>Next puzzle in</span></div>
+    <div><b id="stNext">–</b><span>Next puzzle in (resets midnight ET)</span></div>
     <div><b id="stVer">–</b><span>Live site build</span></div>
     <div><b id="stDebug">–</b><span>GA debug mode (this device)</span></div>
   </div>
@@ -167,11 +167,15 @@ $("#clearBtn").onclick = () => { localStorage.removeItem(KEY); $("#reportUrl").v
 })();
 
 /* ---- live status ---- */
-const EPOCH = Date.UTC(2026, 11, 11);
+const START = Date.UTC(2026, 11, 10);   // Eastern date of puzzle #1
+const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+const et = ms => { const o = {}; fmt.formatToParts(ms).forEach(p => { if (p.type !== "literal") o[p.type] = +p.value; }); return o; };
 function tick() {
-  const day = Math.max(1, Math.floor((Date.now() - EPOCH) / 864e5) + 1);
-  const ms = Math.max(0, EPOCH + day * 864e5 - Date.now());
-  const p = n => String(n).padStart(2, "0");
+  const now = Date.now(), e = et(now);
+  const day = Math.max(1, Math.round((Date.UTC(e.year, e.month - 1, e.day) - START) / 864e5) + 1);
+  let t = now + ((24 - e.hour) * 3600 - e.minute * 60 - e.second) * 1000 - (now % 1000);
+  for (let k = 0; k < 3; k++) { const x = et(t), off = (x.hour * 3600 + x.minute * 60 + x.second) * 1000; if (!off) break; t += off < 43200000 ? -off : 86400000 - off; }
+  const ms = Math.max(0, t - now), p = n => String(n).padStart(2, "0");
   $("#stDaily").textContent = "#" + day;
   $("#stNext").textContent = `${p(ms / 36e5 | 0)}:${p((ms % 36e5) / 6e4 | 0)}:${p((ms % 6e4) / 1e3 | 0)}`;
 }
