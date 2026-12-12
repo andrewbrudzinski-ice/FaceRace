@@ -35,6 +35,7 @@
 <title>FaceRace — Photo-Finish Racing Game for Friends & Groups</title>
 <meta name="description" content="Race your friends' faces to a photo finish! Add 2–20 photos, pick a theme, and watch them sprint to the line. Free party game with a wheel picker, leaderboards and race history — no download needed.">
 <link rel="canonical" href="https://faceraces.com/">
+<link rel="alternate" type="text/plain" href="https://faceraces.com/llms.txt" title="Site summary for AI assistants">
 
 <!-- Open Graph / social sharing -->
 <meta property="og:type" content="website">
@@ -60,7 +61,72 @@
   "applicationCategory": "GameApplication",
   "operatingSystem": "Any",
   "browserRequirements": "Requires JavaScript",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "featureList": "Photo racing with 11 themes, Daily Photo Finish puzzle, tournament mode, predict the winner, race awards, wheel of names, random number generator, offline play, installable"
+}
+</script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "What is FaceRace?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "FaceRace is a free photo-finish racing party game. You add photos of friends, family or coworkers, pick a track theme, and watch their faces race to the finish line with boosts, slips and surprise comebacks."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How do I play?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Add 2 to 20 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is it free? Do I need an account or an app?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "It is completely free. There is no account and no download: it runs in your web browser, works offline once loaded, and can be installed to your home screen like an app."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Are my photos uploaded anywhere?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. Photos stay on your own device and are never uploaded to a server."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What is the Daily Photo Finish?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A once-a-day deduction puzzle, similar in spirit to a word game. Eight racers cross the line in a secret order and you have six guesses to find it. After each guess you see green for a racer in the right place, yellow for one spot off, and gray for further away. A new puzzle starts every day at midnight US Eastern time, and you can share your result without spoilers."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What other features are there?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Eleven themes (Street Chaos, Space Race, Pirate Seas, Volcano Escape, Haunted Mansion, Battle Arena, Football Field, Track & Field, Beach Dash, Golf Scramble and Casino Rush), predict-the-winner, race awards, a multi-race tournament mode with points, challenge links to send friends, race clips you can save, leaderboards and race history, a wheel-of-names picker and a random number generator."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What can I use FaceRace for?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Settling who does the dishes, party and classroom games, family game night, choosing a winner for a giveaway, team-building, or just racing friends' faces for laughs."
+   }
+  }
+ ]
 }
 </script>
 <style>
@@ -642,6 +708,14 @@ input { font-family: inherit; }
 .site-blurb { margin-top: 26px; padding: 0 4px 6px; color: var(--muted); }
 .site-blurb h2 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 800; margin: 0 0 8px; }
 .site-blurb p { font-size: 12.5px; line-height: 1.6; font-weight: 600; margin: 0; }
+.site-blurb .faq { margin: 16px 0 4px; }
+.site-blurb .faq details { border-top: 1px solid var(--line); padding: 8px 0; }
+.site-blurb .faq details:last-child { border-bottom: 1px solid var(--line); }
+.site-blurb .faq summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--text); list-style: none; }
+.site-blurb .faq summary::-webkit-details-marker { display: none; }
+.site-blurb .faq summary::before { content: "＋ "; color: var(--muted); }
+.site-blurb .faq details[open] summary::before { content: "－ "; }
+.site-blurb .faq details p { margin-top: 6px; }
 .contact-card { display: flex; gap: 14px; align-items: center; margin-top: 18px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .contact-emoji { font-size: 34px; flex-shrink: 0; }
 .contact-body { flex: 1; min-width: 0; }
@@ -743,6 +817,18 @@ input { font-family: inherit; }
     <footer class="site-blurb">
       <h2>The photo-finish party game</h2>
       <p>FaceRace is a free racing game you play with your friends' faces. Add 2–20 photos, pick a track theme and race length, and watch everyone sprint to a photo finish — with boosts, banana peels and a champions' leaderboard. There's also a wheel-of-names picker and a random number generator for quick decisions. No account, no download: it runs right in your browser and even works offline. Everything stays on your device — photos are never uploaded anywhere.</p>
+
+
+      <section class="faq" aria-labelledby="faqTitle">
+        <h2 id="faqTitle">About &amp; FAQ</h2>
+        <details><summary>What is FaceRace?</summary><p>FaceRace is a free photo-finish racing party game. You add photos of friends, family or coworkers, pick a track theme, and watch their faces race to the finish line with boosts, slips and surprise comebacks.</p></details>
+        <details><summary>How do I play?</summary><p>Add 2 to 20 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button.</p></details>
+        <details><summary>Is it free? Do I need an account or an app?</summary><p>It is completely free. There is no account and no download: it runs in your web browser, works offline once loaded, and can be installed to your home screen like an app.</p></details>
+        <details><summary>Are my photos uploaded anywhere?</summary><p>No. Photos stay on your own device and are never uploaded to a server.</p></details>
+        <details><summary>What is the Daily Photo Finish?</summary><p>A once-a-day deduction puzzle, similar in spirit to a word game. Eight racers cross the line in a secret order and you have six guesses to find it. After each guess you see green for a racer in the right place, yellow for one spot off, and gray for further away. A new puzzle starts every day at midnight US Eastern time, and you can share your result without spoilers.</p></details>
+        <details><summary>What other features are there?</summary><p>Eleven themes (Street Chaos, Space Race, Pirate Seas, Volcano Escape, Haunted Mansion, Battle Arena, Football Field, Track &amp; Field, Beach Dash, Golf Scramble and Casino Rush), predict-the-winner, race awards, a multi-race tournament mode with points, challenge links to send friends, race clips you can save, leaderboards and race history, a wheel-of-names picker and a random number generator.</p></details>
+        <details><summary>What can I use FaceRace for?</summary><p>Settling who does the dishes, party and classroom games, family game night, choosing a winner for a giveaway, team-building, or just racing friends' faces for laughs.</p></details>
+      </section>
 
       <div class="contact-card">
         <div class="contact-emoji">💌</div>
