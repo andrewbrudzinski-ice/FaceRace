@@ -3368,13 +3368,13 @@ function renderTourPanel() {
 }
 
 /* ===================== DAILY PHOTO FINISH =====================
-   A Wordle-style deduction puzzle: 6 racers (8 before puzzle #3), 6 guesses to find the finishing order.
+   A Wordle-style deduction puzzle: 8 racers, 6 guesses to find the finishing order.
    Everything that decides the answer goes through DailyAPI so a server can take over
    later (see DAILY_BACKEND.md): the page would then only ever receive the feedback
    for a guess, and the full race (which contains the answer) only after the game ends. */
 const DAILY_KEY = "facerace.daily.v1", DAILY_TRIES = 6;
-/* Puzzles #1–#2 had 8 racers; from #3 on there are 6 (8 was too hard). Old days keep their size so nobody's game changes mid-day. */
-const dailyN = day => day < 3 ? 8 : 6;
+/* Every puzzle has 8 racers (a 6-racer version was tried and dropped as too easy for regular players). */
+const dailyN = day => 8;
 const DAILY_POOL = [["Rocket","🚀"],["Taco","🌮"],["Ghost","👻"],["Pizza","🍕"],["Robot","🤖"],["Duck","🦆"],["Fox","🦊"],["Panda","🐼"],["Frog","🐸"],["Unicorn","🦄"],["Dino","🦖"],["Octopus","🐙"],["Penguin","🐧"],["Donut","🍩"],["Alien","👽"],["Banana","🍌"],["Cactus","🌵"],["Crab","🦀"],["Llama","🦙"],["Burger","🍔"],["Wizard","🧙"],["Ninja","🥷"],["Pumpkin","🎃"],["Cat","🐱"]];
 /* The puzzle changes at midnight US Eastern time (handles daylight saving). Puzzle #1 was the Eastern date 2026-12-10. */
 const DAILY_START = Date.UTC(2026, 11, 10);
