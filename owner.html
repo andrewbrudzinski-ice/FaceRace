@@ -54,6 +54,32 @@
     <div><b id="stDebug">–</b><span>GA debug mode (this device)</span></div>
   </div>
 
+  <h2>Your own live numbers</h2>
+  <div class="card">
+    <div class="row">
+      <input type="text" id="colUrl" placeholder="Counter web app URL (ends in /exec)" autocomplete="off" spellcheck="false">
+      <input type="text" id="colKey" placeholder="Key" autocomplete="off" spellcheck="false" style="max-width:220px;min-width:140px">
+      <button id="colSave">Save &amp; load</button>
+    </div>
+    <div class="row" style="margin-top:8px;align-items:center">
+      <select id="colDays" style="background:#0f1326;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+      <button class="ghost" id="colRefresh">Refresh</button>
+      <label style="font-size:13px;color:var(--muted);margin-left:auto"><input type="checkbox" id="internalChk"> Don't count visits from this device</label>
+    </div>
+    <div class="msg" id="colMsg">Not set up yet — follow COLLECTOR_SETUP.md (about 15 minutes). Numbers come from your own site and update within seconds.</div>
+    <div id="colOut" style="display:none">
+      <div class="stat" id="colCards" style="margin-top:14px"></div>
+      <h2 style="margin-top:22px">Daily Photo Finish</h2>
+      <div class="stat" id="colDaily"></div>
+      <h2 style="margin-top:22px">By day (US Eastern)</h2>
+      <div style="overflow-x:auto"><table id="colDayTable"></table></div>
+      <h2 style="margin-top:22px">Every event</h2>
+      <div style="overflow-x:auto"><table id="colEvents"></table></div>
+      <h2 style="margin-top:22px">Themes raced · Modes</h2>
+      <div style="overflow-x:auto"><table id="colThemes"></table></div>
+    </div>
+  </div>
+
   <h2>Dashboard</h2>
   <div class="card">
     <div class="row">
@@ -165,6 +191,54 @@ $("#clearBtn").onclick = () => { localStorage.removeItem(KEY); $("#reportUrl").v
   const saved = q || localStorage.getItem(KEY) || "";
   if (saved) { $("#reportUrl").value = saved; if (show(saved) && q) { localStorage.setItem(KEY, saved.trim()); history.replaceState(null, "", location.pathname); } }
 })();
+
+/* ---- own counter ---- */
+const COL = { url: "facerace.owner.colUrl", key: "facerace.owner.colKey" };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
+const card = (n, l) => `<div><b>${esc(n)}</b><span>${esc(l)}</span></div>`;
+function renderStats(s) {
+  const days = s.days, today = days[days.length - 1], ev = today.events;
+  const yest = days[days.length - 2] || { visitors: 0, events: {} };
+  $("#colCards").innerHTML = card(today.visitors, "Visitors today") + card(yest.visitors, "Visitors yesterday") + card(s.visitors, `Visitors · ${s.windowDays}d`) +
+    card(ev.race_finish || 0, "Races finished today") + card(s.events.race_finish || 0, `Races · ${s.windowDays}d`) + card(s.events.challenge_share || 0, `Challenge links shared · ${s.windowDays}d`);
+  const d = s.daily;
+  $("#colDaily").innerHTML = card(ev.daily_open || 0, "Opened today") + card(ev.daily_complete || 0, "Finished today") + card(d.opens, `Opens · ${s.windowDays}d`) +
+    card(d.completes, `Finished · ${s.windowDays}d`) + card(pct(d.wins, d.completes), "Win rate") + card(pct(d.shares, d.completes), "Finishers who shared") +
+    card(pct(d.completes, d.opens), "Opens that finish") + card(pct(d.promptClicks, d.prompts), "Post-race prompt taps") +
+    card(Object.keys(d.bySource).map(k => `${k} ${d.bySource[k]}`).join(" · ") || "–", "Opened from");
+  $("#colDayTable").innerHTML = "<tr><th>Date</th><th>Visitors</th><th>Races</th><th>Daily opens</th><th>Daily done</th><th>Shares</th><th>Challenge links</th></tr>" +
+    days.slice().reverse().map(x => `<tr><td>${x.date}</td><td>${x.visitors}</td><td>${x.events.race_finish || 0}</td><td>${x.events.daily_open || 0}</td><td>${x.events.daily_complete || 0}</td><td>${(x.events.daily_share || 0) + (x.events.share_result || 0) + (x.events.share_clip || 0)}</td><td>${x.events.challenge_share || 0}</td></tr>`).join("");
+  $("#colEvents").innerHTML = "<tr><th>Event</th><th>Count</th></tr>" + Object.entries(s.events).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td>${v}</td></tr>`).join("");
+  const th = Object.entries(s.themes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "–";
+  const md = Object.entries(s.modes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "–";
+  $("#colThemes").innerHTML = `<tr><th>Themes (races finished)</th><td>${th}</td></tr><tr><th>Modes (races started)</th><td>${md}</td></tr>`;
+  $("#colOut").style.display = "";
+}
+async function loadStats() {
+  const url = localStorage.getItem(COL.url), key = localStorage.getItem(COL.key), msg = $("#colMsg");
+  if (!url || !key) return;
+  msg.className = "msg"; msg.textContent = "Loading…";
+  try {
+    const u = new URL(url); u.searchParams.set("key", key); u.searchParams.set("days", $("#colDays").value);
+    const r = await fetch(u.href), s = await r.json();
+    if (s.error) { msg.className = "msg err"; msg.textContent = s.error === "unauthorized" ? "The key doesn't match the SECRET in your script." : String(s.error); return; }
+    renderStats(s); msg.textContent = "Updated " + new Date(s.generated).toLocaleTimeString() + " · refreshes every minute.";
+  } catch (e) { msg.className = "msg err"; msg.textContent = "Couldn't load the numbers. Check the URL, and that the deployment's access is set to “Anyone”."; }
+}
+$("#colSave").onclick = () => {
+  const u = $("#colUrl").value.trim(), k = $("#colKey").value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) { $("#colMsg").className = "msg err"; $("#colMsg").textContent = "That should look like https://script.google.com/macros/s/…/exec"; return; }
+  if (!k) { $("#colMsg").className = "msg err"; $("#colMsg").textContent = "Enter the key (the SECRET from your script)."; return; }
+  localStorage.setItem(COL.url, u); localStorage.setItem(COL.key, k); loadStats();
+};
+$("#colRefresh").onclick = loadStats; $("#colDays").onchange = loadStats;
+$("#colUrl").value = localStorage.getItem(COL.url) || ""; $("#colKey").value = localStorage.getItem(COL.key) || "";
+// Visiting this page marks this browser as yours (not counted) the first time; the box lets you change it.
+if (localStorage.getItem("facerace.internal") === null) localStorage.setItem("facerace.internal", "1");
+$("#internalChk").checked = localStorage.getItem("facerace.internal") === "1";
+$("#internalChk").onchange = e => localStorage.setItem("facerace.internal", e.target.checked ? "1" : "0");
+loadStats(); setInterval(() => { if (!document.hidden) loadStats(); }, 60000);
 
 /* ---- live status ---- */
 const START = Date.UTC(2026, 11, 10);   // Eastern date of puzzle #1

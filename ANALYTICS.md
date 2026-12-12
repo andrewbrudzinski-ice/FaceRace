@@ -33,3 +33,8 @@ you open `?debug=0`. Normal visitors are never in debug mode.
 the live build, your debug-mode state, shortcuts (GA, Looker Studio, debug on/off) and your Looker Studio
 dashboard (paste the report link once; it is stored only in that browser). The numbers are protected by Google
 sharing settings, not by the page, so keep the Looker report shared with your own account only.
+
+## Your own counter
+`collector/Code.gs` + `COLLECTOR_SETUP.md`: a free Google Apps Script that stores every event in a Google Sheet you own,
+and feeds the "Your own live numbers" panel on `owner.html` (live, US-Eastern days, daily-puzzle funnel, win rate, etc.).
+The site sends to it only when `COLLECTOR_URL` in `index.html` is set; devices marked as yours (set on the owner page) are skipped.
