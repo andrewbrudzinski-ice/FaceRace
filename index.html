@@ -1041,7 +1041,7 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 /* Google Analytics event helper — sends counts/categories only, never names. */
 /* Your own counter (see COLLECTOR_SETUP.md). Leave empty to switch it off. Events are sent as a tiny
    anonymous message: event name, a few settings (theme, mode…) and a random visitor id — never names or photos. */
-const COLLECTOR_URL = "";
+const COLLECTOR_URL = "https://script.google.com/macros/s/AKfycbz78GlvEaBVqAmZTZTK3otkuuELhLCQUAUd1SHxzosXdEDnPNlikp-ATpBUTe5Xdx_mEQ/exec";
 function visitorId() {
   try { let v = localStorage.getItem("facerace.vid"); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem("facerace.vid", v); } return v; }
   catch { return "anon"; }
