@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>FaceRace · Owner</title>
+<style>
+  :root { --bg:#0b0e1a; --panel:#151a30; --line:#262d4d; --text:#eef0ff; --muted:#9aa3cf; --accent:#ff3d71; --teal:#00e5c0; --gold:#ffd23f; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:18px 16px 60px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 30px 0 10px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type=text] { flex: 1; min-width: 200px; background: #0f1326; color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font-size: 14px; }
+  button, .btn { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 11px 16px; font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+  button.ghost, .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  button.teal, .btn.teal { background: var(--teal); color: #032b24; }
+  .frame { margin-top: 12px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  iframe { width: 100%; height: 78vh; min-height: 520px; border: 0; display: block; }
+  .msg { font-size: 13px; margin-top: 8px; color: var(--muted); }
+  .msg.err { color: #ff8aa8; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .links a { display: block; text-decoration: none; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-weight: 700; }
+  .links a small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 2px; }
+  .stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 700; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { text-align: left; padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+  code { background: #0f1326; padding: 1px 6px; border-radius: 6px; font-size: 12px; color: var(--gold); }
+  ol, ul { padding-left: 20px; margin: 8px 0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏁 FaceRace · Owner</h1>
+  <div class="sub">Private shortcuts for running the site. This page isn't linked anywhere and is hidden from search engines — bookmark it.
+    The dashboard itself is protected by Google: only accounts you share it with can see the numbers.</div>
+
+  <h2>Live status</h2>
+  <div class="stat">
+    <div><b id="stDaily">–</b><span>Today's Daily Photo Finish</span></div>
+    <div><b id="stNext">–</b><span>Next puzzle in</span></div>
+    <div><b id="stVer">–</b><span>Live site build</span></div>
+    <div><b id="stDebug">–</b><span>GA debug mode (this device)</span></div>
+  </div>
+
+  <h2>Dashboard</h2>
+  <div class="card">
+    <div class="row">
+      <input type="text" id="reportUrl" placeholder="Paste your Looker Studio report link" autocomplete="off" spellcheck="false">
+      <button id="saveBtn">Save</button>
+      <button class="ghost" id="clearBtn">Remove</button>
+    </div>
+    <div class="msg" id="msg">Saved only in this browser. Don't have one yet? Follow “Build the dashboard” below (about 20 minutes).</div>
+    <div class="frame" id="frameWrap" style="display:none"><iframe id="frame" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="FaceRace dashboard"></iframe></div>
+    <div style="margin-top:10px;display:none" id="openRow"><a class="btn teal" id="openLink" target="_blank" rel="noopener">Open dashboard in a new tab ↗</a></div>
+  </div>
+
+  <h2>Shortcuts</h2>
+  <div class="links">
+    <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics ↗<small>Reports → Realtime shows the last 30 minutes</small></a>
+    <a href="https://lookerstudio.google.com/" target="_blank" rel="noopener">Looker Studio ↗<small>Build or edit the dashboard</small></a>
+    <a href="/?debug=1">Open site in debug mode<small>Events appear live in Admin → DebugView</small></a>
+    <a href="/?debug=0">Turn debug mode off<small>Back to normal on this device</small></a>
+    <a href="/">Open the live site<small>faceraces.com</small></a>
+  </div>
+
+  <h2>Build the dashboard (one time, ~20 minutes)</h2>
+  <details open>
+    <summary>1. Create the report and connect GA4</summary>
+    <ol>
+      <li>Go to <b>lookerstudio.google.com</b> signed in with the Google account that owns your Analytics, then <b>Create → Report</b>.</li>
+      <li>Choose the <b>Google Analytics</b> connector, pick your account and the FaceRace GA4 property, then <b>Add</b>.</li>
+      <li>Click the date range at the top and set it to <b>Last 7 days</b> (switch to 28 days later).</li>
+    </ol>
+  </details>
+  <details>
+    <summary>2. Add these tiles (Insert → Scorecard / Time series / Table)</summary>
+    <table>
+      <tr><th>Tile</th><th>Type</th><th>Setup</th></tr>
+      <tr><td>Players</td><td>Scorecard</td><td>Metric: <b>Active users</b></td></tr>
+      <tr><td>Races finished</td><td>Scorecard</td><td>Metric: <b>Event count</b>, filter Event name = <code>race_finish</code></td></tr>
+      <tr><td>Daily puzzle opens</td><td>Scorecard</td><td>Event count, filter Event name = <code>daily_open</code></td></tr>
+      <tr><td>Daily puzzles finished</td><td>Scorecard</td><td>Event count, filter <code>daily_complete</code></td></tr>
+      <tr><td>Daily shares</td><td>Scorecard</td><td>Event count, filter <code>daily_share</code></td></tr>
+      <tr><td>Users per day</td><td>Time series</td><td>Dimension: Date · Metric: Active users</td></tr>
+      <tr><td>Everything that happened</td><td>Table</td><td>Dimension: <b>Event name</b> · Metric: Event count, sort descending</td></tr>
+      <tr><td>Where the daily is opened from</td><td>Table</td><td>Dimension: custom dimension <b>Open source</b> · Metric: Event count · filter <code>daily_open</code></td></tr>
+      <tr><td>Daily win rate</td><td>Table</td><td>Dimension: custom dimension <b>Won</b> · Metric: Event count · filter <code>daily_complete</code></td></tr>
+      <tr><td>Where users come from</td><td>Table</td><td>Dimension: Session default channel group · Metric: Active users</td></tr>
+      <tr><td>Phones vs computers</td><td>Pie</td><td>Dimension: Device category · Metric: Active users</td></tr>
+    </table>
+    <div class="msg">Custom dimensions (Open source, Won, Theme…) only appear after you register them in GA4 (Admin → Data display → Custom definitions) and some data has arrived.</div>
+  </details>
+  <details>
+    <summary>3. Share it only with yourself, then paste the link above</summary>
+    <ol>
+      <li>Click <b>Share</b> (top right) and make sure it's restricted — add only the Google accounts you want.</li>
+      <li>To show it on this page: <b>File → Embed report → Enable embedding</b>, then copy the report's normal link from the address bar and paste it in the box above. (If the preview says it can't be shown, use the “Open dashboard in a new tab” button — same data.)</li>
+    </ol>
+  </details>
+
+  <h2>Event reference</h2>
+  <details>
+    <summary>All FaceRace events (what to look for)</summary>
+    <table>
+      <tr><th>Stage</th><th>Events</th></tr>
+      <tr><td>Arrival</td><td><code>challenge_landing</code> <code>demo_race</code> <code>tab_view</code> <code>help_open</code></td></tr>
+      <tr><td>Setup</td><td><code>racer_added</code> <code>racer_edited</code> <code>photo_added</code> <code>first_photo</code> <code>preset_saved</code> <code>preset_loaded</code></td></tr>
+      <tr><td>Racing</td><td><code>race_lobby_open</code> <code>theme_selected</code> <code>mode_selected</code> <code>race_start</code> <code>first_race_started</code> <code>race_abandoned</code> <code>race_finish</code> <code>first_race_finished</code> <code>rematch</code> <code>same_race</code></td></tr>
+      <tr><td>Daily puzzle</td><td><code>daily_prompt_shown</code> <code>daily_prompt_click</code> <code>daily_open</code> <code>daily_guess</code> <code>daily_complete</code> <code>daily_reveal_watch</code> <code>daily_share</code></td></tr>
+      <tr><td>Fun layer</td><td><code>prediction_made</code> <code>prediction_result</code> <code>award_shown</code></td></tr>
+      <tr><td>Tournament</td><td><code>tournament_start</code> <code>tournament_round_finished</code> <code>tournament_complete</code> <code>tournament_quit</code></td></tr>
+      <tr><td>Sharing / growth</td><td><code>challenge_share</code> <code>challenge_accepted</code> <code>share_result</code> <code>share_clip</code> <code>install_click</code> <code>app_installed</code></td></tr>
+      <tr><td>Other tools</td><td><code>picker_spin</code> <code>picker_result</code> <code>number_generated</code></td></tr>
+    </table>
+  </details>
+</div>
+
+<script>
+const KEY = "facerace.owner.report";
+const $ = s => document.querySelector(s);
+
+/* ---- dashboard link ---- */
+function toEmbed(raw) {
+  let u;
+  try { u = new URL(raw.trim()); } catch { return null; }
+  if (u.protocol !== "https:") return null;
+  if (!["lookerstudio.google.com", "datastudio.google.com"].includes(u.hostname)) return null;
+  if (!u.pathname.includes("/reporting/")) return null;
+  const view = new URL(u.href); view.pathname = view.pathname.replace("/embed/reporting/", "/reporting/");
+  const embed = new URL(view.href); embed.pathname = embed.pathname.replace("/reporting/", "/embed/reporting/");
+  return { view: view.href, embed: embed.href };
+}
+function show(raw) {
+  const r = toEmbed(raw || "");
+  const wrap = $("#frameWrap"), open = $("#openRow"), msg = $("#msg");
+  if (!r) {
+    wrap.style.display = open.style.display = "none"; $("#frame").removeAttribute("src");
+    if (raw) { msg.textContent = "That doesn't look like a Looker Studio report link (it should start with https://lookerstudio.google.com/reporting/…)."; msg.className = "msg err"; }
+    return false;
+  }
+  $("#frame").src = r.embed; wrap.style.display = ""; open.style.display = "";
+  $("#openLink").href = r.view;
+  msg.textContent = "Showing your dashboard. If it says it can't be displayed, enable embedding in Looker (File → Embed report) or use the new-tab button."; msg.className = "msg";
+  return true;
+}
+$("#saveBtn").onclick = () => {
+  const v = $("#reportUrl").value;
+  if (show(v)) localStorage.setItem(KEY, v.trim());
+};
+$("#clearBtn").onclick = () => { localStorage.removeItem(KEY); $("#reportUrl").value = ""; show(""); $("#msg").textContent = "Removed from this browser."; };
+(function init() {
+  const q = new URLSearchParams(location.search).get("report");
+  const saved = q || localStorage.getItem(KEY) || "";
+  if (saved) { $("#reportUrl").value = saved; if (show(saved) && q) { localStorage.setItem(KEY, saved.trim()); history.replaceState(null, "", location.pathname); } }
+})();
+
+/* ---- live status ---- */
+const EPOCH = Date.UTC(2026, 11, 11);
+function tick() {
+  const day = Math.max(1, Math.floor((Date.now() - EPOCH) / 864e5) + 1);
+  const ms = Math.max(0, EPOCH + day * 864e5 - Date.now());
+  const p = n => String(n).padStart(2, "0");
+  $("#stDaily").textContent = "#" + day;
+  $("#stNext").textContent = `${p(ms / 36e5 | 0)}:${p((ms % 36e5) / 6e4 | 0)}:${p((ms % 6e4) / 1e3 | 0)}`;
+}
+tick(); setInterval(tick, 1000);
+$("#stDebug").textContent = localStorage.getItem("facerace.debug") === "1" ? "ON" : "off";
+fetch("sw.js", { cache: "no-store" }).then(r => r.text()).then(t => { const m = t.match(/CACHE_VERSION\s*=\s*"([^"]+)"/); $("#stVer").textContent = m ? m[1] : "?"; }).catch(() => { $("#stVer").textContent = "?"; });
+</script>
+</body>
+</html>
