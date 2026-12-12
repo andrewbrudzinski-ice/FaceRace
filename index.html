@@ -566,6 +566,8 @@ input { font-family: inherit; }
 .d-head span { text-align: center; font-size: 10px; font-weight: 800; color: var(--muted); }
 .d-tile { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; background: var(--panel-2); border: 2px solid var(--line); padding: 0; }
 .d-tile img { width: 78%; height: 78%; border-radius: 50%; object-fit: cover; }
+.d-av { width: 78%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; line-height: 1; font-size: calc(min(100vw, 480px) * .46 / var(--n, 8)); font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+.d-chip .d-av { width: 42px; font-size: 24px; }
 .d-tile.g2 { background: #1f9d57; border-color: #34d97b; }
 .d-tile.g1 { background: #b98b0f; border-color: #ffd23f; }
 .d-tile.g0 { background: #2a2f4a; }
@@ -3538,7 +3540,13 @@ function updateDailyCard() {
     ? (st.today.won ? `✅ Solved in ${st.today.guesses.length}/${DAILY_TRIES}` : "Better luck tomorrow") + (streak ? ` · 🔥 ${streak}` : "") + " — see your result"
     : `Solve today's finishing order${streak ? " · 🔥 " + streak + " day streak" : ""}`;
 }
-const dailyAvatar = id => { const r = dailyP.cast.find(c => c.id === id); return r ? avatarSrc(r) : ""; };
+/* Daily racers are drawn as real text emoji on a colour that is unique to each racer (spread evenly round the colour wheel),
+   so they stay readable on every phone. The old canvas-drawn picture could come out blank on some mobile browsers. */
+const dailyAv = id => {
+  const i = dailyP.cast.findIndex(c => c.id === id); if (i < 0) return "";
+  const c = dailyP.cast[i], hue = Math.round((i * 137.5 + 15) % 360), l = i % 2 ? 46 : 58;
+  return `<span class="d-av" role="img" aria-label="${escapeHtml(c.name)}" style="background:linear-gradient(135deg,hsl(${hue},70%,${l}%),hsl(${(hue + 35) % 360},65%,${l - 12}%))">${c.emoji}</span>`;
+};
 
 async function openDaily(source) {
   track("daily_open", { source: typeof source === "string" ? source : "unknown" });
@@ -3560,7 +3568,7 @@ function fmtCountdown(ms) { ms = Math.max(0, ms); const h = (ms / 36e5) | 0, m =
 function renderDaily() {
   const st = dailyState(), t = st.today, streak = dailyStreak(st), N = dailyP.n;
   const body = $("#dailyBody"); body.style.setProperty("--n", N); body.style.setProperty("--tray", N <= 6 ? 3 : 4);
-  const row = g => `<div class="d-row">${g.ids.map((id, i) => `<div class="d-tile g${g.fb[i]}"><img src="${dailyAvatar(id)}" alt=""></div>`).join("")}</div>`;
+  const row = g => `<div class="d-row">${g.ids.map((id, i) => `<div class="d-tile g${g.fb[i]}">${dailyAv(id)}</div>`).join("")}</div>`;
   let h = `<div class="d-top"><button class="icon-btn" id="dailyClose" aria-label="Close">✕</button><h2>📅 Daily Photo Finish #${t.day}</h2><div class="d-streak">🔥 ${streak}</div></div>
     <p class="d-how">Put all ${N} racers in the order you think they'll finish. 🟩 right place · 🟨 one spot off · ⬛ further away. You have ${DAILY_TRIES} guesses.</p>
     <div class="d-clue">💡 Today's clue: ${escapeHtml(dailyP.clue)}</div>
@@ -3571,13 +3579,13 @@ function renderDaily() {
     if (!dailyPick) { const last = t.guesses[t.guesses.length - 1]; dailyPick = Array.from({ length: N }, (_, i) => last && last.fb[i] === 2 ? last.ids[i] : null); }
     const used = new Set(dailyPick.filter(Boolean));
     const full = dailyPick.every(Boolean);
-    h += `<div class="d-row" id="dailySlots" style="margin-top:10px">${dailyPick.map((id, i) => `<button class="d-tile ${id ? "" : "empty"}" data-slot="${i}" aria-label="Slot ${i + 1}">${id ? `<img src="${dailyAvatar(id)}" alt="">` : ""}</button>`).join("")}</div>
-      <div class="d-tray">${dailyP.cast.map(c => `<button class="d-chip ${used.has(c.id) ? "used" : ""}" data-id="${c.id}"><img src="${avatarSrc(c)}" alt="">${escapeHtml(c.name)}</button>`).join("")}</div>
+    h += `<div class="d-row" id="dailySlots" style="margin-top:10px">${dailyPick.map((id, i) => `<button class="d-tile ${id ? "" : "empty"}" data-slot="${i}" aria-label="Slot ${i + 1}">${id ? `${dailyAv(id)}` : ""}</button>`).join("")}</div>
+      <div class="d-tray">${dailyP.cast.map(c => `<button class="d-chip ${used.has(c.id) ? "used" : ""}" data-id="${c.id}">${dailyAv(c.id)}${escapeHtml(c.name)}</button>`).join("")}</div>
       <button class="btn primary lg full" id="dailySubmit" ${full ? "" : "disabled style=\"opacity:.45\""}>Lock in guess ${t.guesses.length + 1}/${DAILY_TRIES}</button>`;
   } else {
     const dist = st.dist, mx = Math.max(1, ...dist);
     h += `<div class="d-result"><h3>${t.won ? `🎉 Solved in ${t.guesses.length}/${DAILY_TRIES}!` : "😅 Not today"}</h3>
-      ${t.won ? "" : `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">The real finishing order:</div><div class="d-row">${dailyP.order.map(id => `<div class="d-tile g2"><img src="${dailyAvatar(id)}" alt=""></div>`).join("")}</div>`}
+      ${t.won ? "" : `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">The real finishing order:</div><div class="d-row">${dailyP.order.map(id => `<div class="d-tile g2">${dailyAv(id)}</div>`).join("")}</div>`}
       <div class="d-grid">${t.guesses.map(g => g.fb.map(v => fbEmoji[v]).join("")).join("\n")}</div>
       <button class="btn primary lg full" id="dailyShare">📋 Share result</button>
       <button class="btn teal lg full" id="dailyWatch" style="margin-top:10px">▶ Watch the real race</button>
@@ -3869,7 +3877,7 @@ function emojiImg(r){
   const g=x.createLinearGradient(0,0,128,128);
   g.addColorStop(0,`hsl(${hue},64%,56%)`);g.addColorStop(1,`hsl(${(hue+40)%360},60%,44%)`);
   x.fillStyle=g;x.fillRect(0,0,128,128);
-  x.font="72px sans-serif";x.textAlign="center";x.textBaseline="middle";
+  x.font='72px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign="center";x.textBaseline="middle";
   x.fillText(emoji,64,72);
   return _phCache[key]=c.toDataURL();
 }
