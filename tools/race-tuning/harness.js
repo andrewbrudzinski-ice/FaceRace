@@ -5,7 +5,7 @@ const a=SRC.indexOf('function mulberry32'), b=SRC.indexOf('/* ==================
 const BASE=SRC.slice(a,b);
 function load(tune,patches){
   let code=BASE;
-  if(tune){const o=Object.assign({win:0.84,span:0.135,gap1:0,grow:0,gmin:0,wobN:0,evN:0,convStart:.56,convEnd:.9,wob:1,ev:1,kick:0,kickA:.62,kickB:.97},tune);
+  if(tune){const o=Object.assign({win:0.84,span:0.135,gap1:0,grow:0,gmin:0,modeK:1,wobN:0,evN:0,convStart:.56,convEnd:.9,wob:1,ev:1,kick:0,kickA:.62,kickB:.97},tune);
     code=code.replace(/const RACE_TUNE=\{[^}]*\};/,'const RACE_TUNE='+JSON.stringify(o)+';');}
   for(const [re,rep] of (patches||[])){ if(!re.test(code)) throw new Error('patch not found '+re); code=code.replace(re,rep); }
   const ctx={Math,console};vm.createContext(ctx);
@@ -42,7 +42,8 @@ function playRace(API,seed,n,dur,mode){
   const gap12=n>1?crossT[visualOrder[1]]-crossT[visualOrder[0]]:0;
   const span=crossT[visualOrder[n-1]]-crossT[visualOrder[0]];
   const winner=desc.order[0];
-  return {orderOK,winnerOK,gap12,span,leadChanges,overtakesPer:overtakes/n,
+  let energy=0;for(const ev of desc.events)for(const tg of ev.targets)energy+=Math.abs(tg.mag)*ev.dur;energy/=n;
+  return {energy,orderOK,winnerOK,gap12,span,leadChanges,overtakesPer:overtakes/n,
     lead50:leaderAt[.6]===winner,lead75:leaderAt[.8]===winner,lead90:leaderAt[.92]===winner,lateLead,lastT:Math.max(...crossT)/dur};
 }
 function evaluate(API,cfg){
@@ -110,3 +111,37 @@ function score2(API,opts){
   return {J,parts};
 }
 module.exports.score2=score2;
+
+// v3: score2 + explicit distinctness between modes (ratios to Normal measured on the same seeds)
+function score3(API,opts){
+  opts=opts||{};const seeds=opts.seeds||40,off=opts.off||0;
+  const configs=[[2,20],[3,20],[5,20],[8,20],[12,20],[20,20],[6,10],[6,30],[6,60]];
+  const RAT={chaos:{lc:1.25,ov:1.25,en:1.8},insane:{lc:1.55,ov:1.5,en:3.2}};
+  let J=0;const parts={};
+  for(const [n,dur] of configs){
+    const M={};
+    for(const mode of ['normal','chaos','insane']){
+      const rs=[];for(let s=1;s<=seeds;s++)rs.push(playRace(API,(s+off)*7919+n*131+dur,n,dur,mode));
+      const m=k=>rs.reduce((x,r)=>x+(+r[k]),0)/rs.length;
+      M[mode]={rs,m,lc:m('leadChanges'),ov:m('overtakesPer'),en:m('energy')};
+    }
+    for(const mode of ['normal','chaos','insane']){
+      const X=MODE_X[mode],{rs,m}=M[mode];
+      const gaps=rs.map(r=>r.gap12).sort((a,b)=>a-b),gap=gaps[gaps.length>>1];
+      const wt=(mode==='normal'?1.2:1)*((n===6&&dur!==20)?.6:1);const cap=(e,mx)=>Math.min(e,mx);
+      let c=0;
+      c-=2000*(1-m('orderOK'));c-=2000*(1-m('winnerOK'));
+      c-=gap>0.55?(gap-0.55)*7*(n<=5?1.6:1):(gap<0.1?(0.1-gap)*25:0);
+      const Lt=(1.6+1.1*Math.log(n))*Math.sqrt(dur/20)*X.lc;c-=3*cap(Math.pow((M[mode].lc-Lt)/Lt,2),1.5);
+      const Ot=2.2*(1+0.3*Math.log(n/2))*Math.pow(dur/20,.6)*X.ov;c-=3*cap(Math.pow((M[mode].ov-Ot)/Ot,2),1.5);
+      const keys=Object.keys(SUS).map(Number),k=keys.reduce((p,q)=>Math.abs(q-n)<Math.abs(p-n)?q:p);
+      const s75=Math.max(.15,SUS[k]+X.sus);
+      c-=25*Math.pow(m('lead50')-Math.min(.75,s75+.2),2);c-=25*Math.pow(m('lead75')-s75,2);c-=30*Math.pow(m('lateLead')-X.late,2);
+      if(mode!=='normal'){const R=RAT[mode];
+        c-=14*cap(Math.pow(M[mode].lc/M.normal.lc-R.lc,2),2)+14*cap(Math.pow(M[mode].ov/M.normal.ov-R.ov,2),2)+6*cap(Math.pow(M[mode].en/M.normal.en-R.en,2)/4,2);}
+      J+=wt*c;parts[mode+n+'_'+dur]=+c.toFixed(2);
+    }
+  }
+  return {J,parts};
+}
+module.exports.score3=score3;

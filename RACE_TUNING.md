@@ -12,8 +12,8 @@ They were tuned by measurement instead of by eye (`tools/race-tuning/`):
    chase smoothing) and measures them: gap between 1st and 2nd, lead changes, overtakes per racer, how often the
    winner is leading at 60% / 80% of its run, how often the lead changes in the final stretch, and whether the
    on-screen order matches the official result.
-2. `score2` turns those into one number (targets are design choices: a photo-finish gap of ~0.1–0.55 s whatever the
-   field size, a few lead changes that grow slowly with the field, some late drama, Chaos/Insane livelier than Normal).
+2. `score3` turns those into one number (targets are design choices: a photo-finish gap of ~0.1–0.55 s whatever the
+   field size, a few lead changes that grow slowly with the field, some late drama, Chaos/Insane clearly livelier than Normal: about 1.8x / 3.2x the amount of event action).
 3. `climb.js` is the hill climber: change 1–3 settings, keep the change only if the score improves, repeat. Four
    independent runs from different starts all landed in the same area, and the result was checked on seeds the climber
    never saw (score −1144 → −244, higher is better).
@@ -29,3 +29,15 @@ What changed vs. before: first and second place are now a true photo finish for 
 overtake blip no longer machine-guns); a challenger sometimes leads into the last stretch and is reeled in; and a rare
 bug where a tight 20-racer Insane race could *show* a different winner than the result is gone (it happened in ~3% of
 those races).
+
+## Round 2 (modes, crowds, safety)
+- **Modes:** each mode now has an event-size multiplier as well as its jostle and event count, and `modeK` sets how strongly
+  the modes differ. The measured result is Chaos ~1.8x and Insane ~3x Normal's event energy. Lead-change *counts* differ
+  only ~10–25% between modes (they are mostly driven by the pack), so the difference you see is in the boosts, slips,
+  hazards and camera shake.
+- **Crowds:** faces shrink as lanes get tight (never below half size), and on the oval Battle Arena the pack is spread out
+  round the track so 12–20 racers stay readable on a narrow phone.
+- **A found bug, fixed at the root:** a 2-racer 10-second Chaos/Insane race could show the wrong winner on screen. Event
+  nudges now fade out over the last 1.2 s before each racer's own finish, so on-screen crossing order always equals the
+  official result (0 mismatches in 6,000 test races). `node tools/race-tuning/integrity.js` re-checks 4,320 races.
+- **Race screen:** full-screen button (where the browser supports it) and Space starts the race from the lobby.
