@@ -1,0 +1,31 @@
+# Race feel tuning (hill climbing)
+
+The race engine decides the finishing order first (seeded, never changed by tuning) and then shapes *how* the race
+looks: how bunched the finish is, how often the lead changes, how strong the jostle and random events are. Those
+settings live in one block in `index.html`:
+
+    const RACE_TUNE = { win, span, gap1, grow, gmin, wobN, evN, convStart, convEnd, wob, ev, kick, kickA, kickB };
+
+They were tuned by measurement instead of by eye (`tools/race-tuning/`):
+
+1. `harness.js` loads the real simulation out of `index.html`, replays races the way the app does (60 fps, same
+   chase smoothing) and measures them: gap between 1st and 2nd, lead changes, overtakes per racer, how often the
+   winner is leading at 60% / 80% of its run, how often the lead changes in the final stretch, and whether the
+   on-screen order matches the official result.
+2. `score2` turns those into one number (targets are design choices: a photo-finish gap of ~0.1–0.55 s whatever the
+   field size, a few lead changes that grow slowly with the field, some late drama, Chaos/Insane livelier than Normal).
+3. `climb.js` is the hill climber: change 1–3 settings, keep the change only if the score improves, repeat. Four
+   independent runs from different starts all landed in the same area, and the result was checked on seeds the climber
+   never saw (score −1144 → −244, higher is better).
+4. `integrity.js` is the safety check: over many races (2–20 racers, all modes) the on-screen crossing order must equal
+   the official result. Run `node tools/race-tuning/integrity.js` after any engine change.
+
+Rules the tuning must keep: the finishing order is drawn first from the seed, so daily puzzle answers and challenge
+links never change; `gmin` keeps consecutive finishers at least 0.09 s apart (closer than ~5 frames and the screen can
+disagree with the result).
+
+What changed vs. before: first and second place are now a true photo finish for any field size (was 2.7 s apart with
+2 racers, 1.3 s with 3); big fields are far less frantic (20 racers: ~18 overtakes per racer instead of 44, so the
+overtake blip no longer machine-guns); a challenger sometimes leads into the last stretch and is reeled in; and a rare
+bug where a tight 20-racer Insane race could *show* a different winner than the result is gone (it happened in ~3% of
+those races).

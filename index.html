@@ -213,6 +213,16 @@ input { font-family: inherit; }
 }
 .icon-btn:active { transform: scale(.92); }
 .head-actions { display: flex; gap: 9px; }
+/* small phones (360px Android etc.): keep all four header buttons on screen — the bar used to run 18px off the right edge */
+@media (max-width: 400px) {
+  .topbar { gap: 8px; }
+  .brand { gap: 8px; min-width: 0; }
+  .brand .flag { width: 38px; height: 38px; font-size: 20px; flex-shrink: 0; }
+  .brand .tag { display: none; }
+  .brand h1 { font-size: 20px; }
+  .head-actions { gap: 6px; flex-shrink: 0; }
+  .icon-btn { width: 40px; height: 40px; font-size: 18px; border-radius: 12px; }
+}
 
 /* ============ TABS ============ */
 .tabs {
@@ -1938,7 +1948,9 @@ const RACE_MODES={
 /* Convergence window: the field runs as a jostling pack, then smoothly locks
    into its predetermined order in the final stretch. Events only bump the
    PACK phase (scaled by 1-w) so they add drama without changing the winner. */
-const CONV_START=0.56, CONV_END=0.9, PACK_FIN=0.92;
+/* Race feel is tuned by measurement (see RACE_TUNING.md): finish spacing, late drama, jostle strength. */
+const RACE_TUNE={win:0.822, span:0.16, gap1:0.02, grow:0.733, gmin:0.09, wobN:0.596, evN:1.196, convStart:0.1, convEnd:0.744, wob:0.5, ev:0.65, kick:0.019, kickA:0.588, kickB:1};
+const CONV_START=RACE_TUNE.convStart, CONV_END=RACE_TUNE.convEnd, PACK_FIN=0.92;
 
 /* =====================================================================
    RACE SIMULATION  (pure, seeded)
@@ -1955,18 +1967,28 @@ function buildRace(seed, count, opts){
   const racers=[];
   for(let i=0;i<n;i++)racers.push({
     phase:rng()*TAU, phase2:rng()*TAU,
-    wob:(0.035+rng()*0.04)*mode.wobble,
+    wob:(0.035+rng()*0.04)*mode.wobble*RACE_TUNE.wob*Math.pow(6/Math.max(n,2),RACE_TUNE.wobN),
     f1:0.7+rng()*0.5, f2:1.3+rng()*0.7,
     finishAt:0, place:0
   });
-  order.forEach((ri,place)=>{
-    racers[ri].place=place;
-    // winner ~0.84·dur, last ~0.975·dur — a tight, uncertain finish
-    racers[ri].finishAt=dur*(0.84+(n<=1?0:place/(n-1))*0.135);
-  });
+  // Crossing times: winner at RACE_TUNE.win·dur. With gap1>0 the first gaps are a photo-finish sized
+  // fraction of the race (so 2–3 racers are still neck and neck) and the whole field stays within `span`.
+  const gaps=[];let gtot=0;
+  for(let p=0;p<n-1;p++){const g=RACE_TUNE.gap1>0?dur*RACE_TUNE.gap1*(1+RACE_TUNE.grow*p):dur*RACE_TUNE.span/Math.max(1,n-1);gaps.push(g);gtot+=g;}
+  const gscale=gtot>dur*RACE_TUNE.span?dur*RACE_TUNE.span/gtot:1;
+  // never closer than gmin seconds: below ~5 frames the on-screen order can disagree with the official result
+  const cross=[dur*RACE_TUNE.win];for(let p=0;p<n-1;p++)cross.push(cross[p]+Math.max(RACE_TUNE.gmin,gaps[p]*gscale));
+  order.forEach((ri,place)=>{ racers[ri].place=place; racers[ri].finishAt=cross[place]; });
 
   // event timeline
   const events=buildEvents(rng,n,dur,mode,opts.theme,opts.eventsOn!==false);
+  // Late drama: a challenger (2nd or 3rd) leads the winner for a stretch near the end, then the winner reels them in.
+  // Drawn LAST so the finishing order and the events above are exactly what they always were.
+  const kr=rng(), kr2=rng();
+  if(RACE_TUNE.kick>0 && n>1 && opts.eventsOn!==false){
+    const ch=order[(kr<0.65||n<3)?1:2];
+    racers[ch].kick=RACE_TUNE.kick*(0.7+0.6*kr2);
+  }
   return {seed,n,dur,order,racers,events,mode:mode.key,theme:opts.theme};
 }
 
@@ -2006,7 +2028,7 @@ function buildEvents(rng,n,dur,mode,themeId,eventsOn){
       const i=(rng()*n)|0;
       if(chosen.has(i))continue; chosen.add(i);
       let sign=kd.sign; if(kd.kind==="chaos")sign=rng()<.5?1:-1;
-      targets.push({i,sign,mag:kd.mag*(0.7+rng()*0.6)});
+      targets.push({i,sign,mag:kd.mag*(0.7+rng()*0.6)*RACE_TUNE.ev*Math.pow(6/Math.max(n,2),RACE_TUNE.evN)});
     }
     evs.push({t0,dur:evdur,kind:kd.kind,spin:kd.spin||0,shake:kd.shake||0,targets,fired:false,
       themeId, id:e});
@@ -2032,7 +2054,10 @@ function progressAt(desc,i,t){
     for(let k=0;k<tg.length;k++) if(tg[k].i===i){ evo+=tg[k].sign*tg[k].mag*evPulse(local); }
   }
   evo*=(1-w*0.85);
-  let target=(1-w)*pack + w*own + wob + evo;
+  let kick=0;
+  if(rp.kick){const wf=desc.racers[desc.order[0]].finishAt, a=wf*RACE_TUNE.kickA, b=wf*RACE_TUNE.kickB;
+    if(t>a&&t<b)kick=rp.kick*Math.sin(Math.PI*(t-a)/(b-a));}
+  let target=(1-w)*pack + w*own + wob + evo + kick;
   // gate: can't reach the line until near its own scheduled crossing
   const cap=(t < rp.finishAt-0.12)?0.965:1.25;
   return clamp(target,0,cap);
