@@ -407,6 +407,7 @@ input { font-family: inherit; }
   font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; color: #fff;
   text-shadow: 0 2px 12px rgba(0,0,0,.8);
 }
+.race-btns { display: flex; gap: 8px; pointer-events: none; }
 .race-close {
   pointer-events: auto; width: 40px; height: 40px; border-radius: 12px; background: rgba(6,8,18,.5);
   display: grid; place-items: center; font-size: 17px; border: 1px solid rgba(255,255,255,.14); color: #fff;
@@ -1038,7 +1039,7 @@ input { font-family: inherit; }
     <div class="race-top">
       <div class="lead-pill" id="leadPill"><span class="lbl">LEAD</span> <span id="leadName">—</span></div>
       <div class="timer" id="raceTimer">0.0</div>
-      <button class="race-close" id="raceClose">✕</button>
+      <div class="race-btns"><button class="race-close" id="raceFull" aria-label="Full screen" style="display:none">⛶</button><button class="race-close" id="raceClose" aria-label="Close race">✕</button></div>
     </div>
     <div class="event-banner" id="eventBanner"></div>
   </div>
@@ -3856,6 +3857,7 @@ function closeRace(){
   if(rd)rd.running=false; rd=null;
   stopClipRecording(true); const wasDaily = dailyMode; endDemo();
   audioStopTheme();
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   $("#raceStage").classList.remove("open");
   $("#finishScreen").classList.remove("show");
   document.querySelector('meta[name=theme-color]').setAttribute("content","#0b0e1a");
@@ -4160,6 +4162,20 @@ $("#genNumBtn").onclick = () => {
     }
   }, 50);
 };
+
+/* Full screen for projectors / classroom screens (hidden where the browser has no Fullscreen API, e.g. iPhone Safari). */
+(function () {
+  const b = $("#raceFull"); if (!b || !document.fullscreenEnabled) return;
+  b.style.display = "grid";
+  b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else $("#raceStage").requestFullscreen().catch(() => {}); };
+  document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement ? "🗗" : "⛶"; dispatchEvent(new Event("resize")); });
+})();
+/* Space starts the race from the lobby (handy on a laptop hooked to a screen). */
+document.addEventListener("keydown", e => {
+  if (e.key !== " " || e.repeat || !$("#raceLobby").classList.contains("open")) return;
+  if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test((document.activeElement || {}).tagName || "")) return;
+  e.preventDefault(); $("#lobbyStart").click();
+});
 
 /* Escape closes the edit / how-to-play modals (the dialog manages its own). */
 document.addEventListener("keydown", e => {
