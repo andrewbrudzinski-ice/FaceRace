@@ -1951,7 +1951,7 @@ const RACE_MODES={
    into its predetermined order in the final stretch. Events only bump the
    PACK phase (scaled by 1-w) so they add drama without changing the winner. */
 /* Race feel is tuned by measurement (see RACE_TUNING.md): finish spacing, late drama, jostle strength. */
-const RACE_TUNE={win:0.821, span:0.16, gap1:0.02, grow:0.764, gmin:0.09, modeK:0.6, wobN:0.408, evN:1.2, convStart:0.1, convEnd:0.744, wob:0.5, ev:1.008, kick:0.019, kickA:0.601, kickB:1};
+const RACE_TUNE={win:0.86, span:0.16, gap1:0.015, grow:0.815, gmin:0.09, evDur:3.293, slow:0.645, wslow:0.2, modeK:0.654, wobN:0.361, evN:1.046, convStart:0.1, convEnd:0.72, wob:0.5, ev:1.6, kick:0.017, kickA:0.571, kickB:1};
 const CONV_START=RACE_TUNE.convStart, CONV_END=RACE_TUNE.convEnd, PACK_FIN=0.92;
 
 /* =====================================================================
@@ -2022,7 +2022,7 @@ function buildEvents(rng,n,dur,mode,themeId,eventsOn){
     let t0;
     if(kd.back && rng()<.5) t0=lerp(dur*0.5,dur*CONV_END,rng()); // comebacks tend later
     else t0=lerp(dur*0.08,dur*CONV_END,Math.pow(rng(),0.9));
-    const evdur=kd.dur*(0.8+rng()*0.5);
+    const evdur=kd.dur*(0.8+rng()*0.5)*RACE_TUNE.evDur;
     const targets=[];
     let howMany=kd.multi?Math.min(kd.multi,Math.max(2,(rng()*kd.multi|0)+2),n):1;
     const chosen=new Set();
@@ -2045,15 +2045,18 @@ function evPulse(local){ if(local<0||local>1)return 0; return Math.sin(Math.PI*l
 function progressAt(desc,i,t){
   const rp=desc.racers[i], dur=desc.dur, frac=t/dur;
   const w=smoothstep((frac-CONV_START)/(CONV_END-CONV_START)); // 0 pack → 1 locked
-  const pack=easeInOut(frac);  // pack centroid tracks elapsed time (no early bunching at the line)
+  const pack=frac;  // pack centroid tracks elapsed time at a steady speed: racers leave the line at once and never ease in from a standstill
   const own=t/rp.finishAt;
-  const wob=(1-w)*rp.wob*(Math.sin(rp.f1*t+rp.phase)+0.6*Math.sin(rp.f2*t+rp.phase2))/1.6;
+  const wamp=Math.min(rp.wob, RACE_TUNE.wslow/(rp.finishAt*Math.max(rp.f1,rp.f2)));  // jostle can never out-run the racer's own speed
+  const wob=(1-w)*wamp*(Math.sin(rp.f1*t+rp.phase)+0.6*Math.sin(rp.f2*t+rp.phase2))/1.6;
   let evo=0;
   const evs=desc.events;
   for(let e=0;e<evs.length;e++){
     const ev=evs[e]; const local=(t-ev.t0)/ev.dur; if(local<0||local>1)continue;
     const tg=ev.targets;
-    for(let k=0;k<tg.length;k++) if(tg[k].i===i){ evo+=tg[k].sign*tg[k].mag*evPulse(local); }
+    // an event may add speed freely but never take away more than `slow` of the racer's cruising speed (no stop-go)
+    const mcap=RACE_TUNE.slow*ev.dur/(Math.PI*rp.finishAt);
+    for(let k=0;k<tg.length;k++) if(tg[k].i===i){ evo+=tg[k].sign*Math.min(tg[k].mag,mcap)*evPulse(local); }
   }
   evo*=(1-w*0.85)*clamp((rp.finishAt-t)/1.2,0,1); // event nudges die away in the last 1.2 s so crossing times (and the order) stay exactly as scheduled
   let kick=0;
@@ -2061,7 +2064,8 @@ function progressAt(desc,i,t){
     if(t>a&&t<b)kick=rp.kick*Math.sin(Math.PI*(t-a)/(b-a));}
   let target=(1-w)*pack + w*own + wob + evo + kick;
   // gate: can't reach the line until near its own scheduled crossing
-  const cap=(t < rp.finishAt-0.12)?0.965:1.25;
+  // no early freeze: the old cap parked every racer at 96.5% for ~0.5 s before the line (a visible stop-go)
+  const cap=(t < rp.finishAt)?0.999:1.25;
   return clamp(target,0,cap);
 }
 

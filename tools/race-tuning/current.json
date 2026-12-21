@@ -1,1 +1,1 @@
-{"win": 0.821, "span": 0.16, "gap1": 0.02, "grow": 0.764, "gmin": 0.09, "modeK": 0.6, "wobN": 0.408, "evN": 1.2, "convStart": 0.1, "convEnd": 0.744, "wob": 0.5, "ev": 1.008, "kick": 0.019, "kickA": 0.601, "kickB": 1}
+{"win": 0.86, "span": 0.16, "gap1": 0.015, "grow": 0.815, "gmin": 0.09, "evDur": 3.293, "slow": 0.645, "wslow": 0.2, "modeK": 0.654, "wobN": 0.361, "evN": 1.046, "convStart": 0.1, "convEnd": 0.72, "wob": 0.5, "ev": 1.6, "kick": 0.017, "kickA": 0.571, "kickB": 1}
