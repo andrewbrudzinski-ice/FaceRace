@@ -2397,7 +2397,8 @@ function drawFrame(dt){
   // 9 foreground overlays (fog, lava glow, vignette)
   if(th.drawFore)th.drawFore(ctx,rd);
   // 10 flash
-  ctx.save();ctx.globalAlpha=0.55;ctx.fillStyle="#fff";ctx.font="800 13px sans-serif";ctx.textAlign="right";ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=4;ctx.fillText("faceraces.com",rd.cw-12,rd.ch-12);ctx.restore();
+  // watermark: bottom centre, lifted clear of phone corners and the home-indicator bar so it is never cut off or hidden
+  ctx.save();ctx.globalAlpha=0.72;ctx.fillStyle="#fff";ctx.font="800 14px sans-serif";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.shadowColor="rgba(0,0,0,.7)";ctx.shadowBlur=5;ctx.fillText("faceraces.com",rd.cw/2,rd.ch-Math.max(30,rd.ch*0.045));ctx.restore();
   if(rd.flash>0.01 && !rd.reduceMotion){ctx.save();ctx.globalAlpha=rd.flash*0.6;ctx.fillStyle=rd.flashCol||"#fff";ctx.fillRect(0,0,rd.cw,rd.ch);ctx.restore();}
 }
 
