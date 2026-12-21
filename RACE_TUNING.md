@@ -41,3 +41,10 @@ those races).
   nudges now fade out over the last 1.2 s before each racer's own finish, so on-screen crossing order always equals the
   official result (0 mismatches in 6,000 test races). `node tools/race-tuning/integrity.js` re-checks 4,320 races.
 - **Race screen:** full-screen button (where the browser supports it) and Space starts the race from the lobby.
+
+## Up to 35 racers
+`MAX_RACERS = 35` (was 20). For big packs: faces shrink as lanes tighten, neighbouring lanes are staggered into three columns
+(fading out near the line so a photo finish is still read straight off the screen), and the oval arena uses three rings. The
+race time-out now follows the last scheduled finish, because 35 finishers need more room than the old fixed 1.15x. Checked:
+0 on-screen order mismatches in 5,040 races (up to 35 racers, all modes), plus the roster, wheel, finish screen and all 11
+themes at 35 racers on a 360px phone.

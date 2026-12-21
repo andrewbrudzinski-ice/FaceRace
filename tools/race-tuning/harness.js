@@ -19,7 +19,7 @@ function playRace(API,seed,n,dur,mode){
   const prog=new Array(n).fill(0), crossed=new Array(n).fill(false), crossT=new Array(n).fill(0);
   let leader=-1, leadChanges=0, overtakes=0, rank=null, t=0;
   const leaderAt={}; const Wf=desc.racers[desc.order[0]].finishAt; const probes=[.6,.8,.92]; let lateLead=0,lateLeader=-1;
-  const maxT=dur*1.15; let allDone=false;
+  const maxT=Math.max(dur*1.15,Math.max(...desc.racers.map(r=>r.finishAt))+1.5); let allDone=false;
   while(t<maxT&&!allDone){
     t+=dt; const frac=t/dur;
     for(let i=0;i<n;i++) if(!crossed[i]){

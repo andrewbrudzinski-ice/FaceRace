@@ -3,7 +3,7 @@
 > FaceRace (https://faceraces.com) is a free, no-account photo-finish racing party game that runs in the browser. Add photos of friends, family or coworkers, pick a theme, and watch their faces race to the finish line. Photos stay on the user's device and are never uploaded.
 
 ## What it does
-- Race 2 to 20 photos (or emoji racers) on 11 themes: Street Chaos, Space Race, Pirate Seas, Volcano Escape, Haunted Mansion, Battle Arena, Football Field, Track & Field, Beach Dash, Golf Scramble, Casino Rush.
+- Race 2 to 35 photos (or emoji racers) on 11 themes: Street Chaos, Space Race, Pirate Seas, Volcano Escape, Haunted Mansion, Battle Arena, Football Field, Track & Field, Beach Dash, Golf Scramble, Casino Rush.
 - Race length 10, 20, 30 or 60 seconds; modes Normal, Chaos and Insane (more random boosts, slips and comebacks).
 - Finish screen with results, race awards, rematch, and sharing (challenge links and saved race clips).
 - Predict-the-winner, and a tournament mode (3, 5 or 7 races with points).

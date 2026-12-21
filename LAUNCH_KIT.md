@@ -38,7 +38,7 @@ wants a 20-second laugh or a fair way to pick who buys the pizza.
 5. A short 10–15s screen-recording as the video (races demo far better than stills).
 
 **Description:**
-> FaceRace turns your group chat into a racetrack. Add 2–20 friends' photos, choose a theme
+> FaceRace turns your group chat into a racetrack. Add 2–35 friends' photos, choose a theme
 > (track, beach, space, casino…), and race them to a photo finish. Boosts and banana peels keep
 > it unpredictable, and it's provably fair — every racer has an equal chance to win.
 >

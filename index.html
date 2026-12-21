@@ -33,7 +33,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 
 <title>FaceRace — Photo-Finish Racing Game for Friends & Groups</title>
-<meta name="description" content="Race your friends' faces to a photo finish! Add 2–20 photos, pick a theme, and watch them sprint to the line. Free party game with a wheel picker, leaderboards and race history — no download needed.">
+<meta name="description" content="Race your friends' faces to a photo finish! Add 2–35 photos, pick a theme, and watch them sprint to the line. Free party game with a wheel picker, leaderboards and race history — no download needed.">
 <link rel="canonical" href="https://faceraces.com/">
 <link rel="alternate" type="text/plain" href="https://faceraces.com/llms.txt" title="Site summary for AI assistants">
 
@@ -42,13 +42,13 @@
 <meta property="og:site_name" content="FaceRace">
 <meta property="og:url" content="https://faceraces.com/">
 <meta property="og:title" content="FaceRace — Race Your Friends' Faces to a Photo Finish">
-<meta property="og:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–20 players with themes, random events, a wheel picker and leaderboards.">
+<meta property="og:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–35 players with themes, random events, a wheel picker and leaderboards.">
 <meta property="og:image" content="https://faceraces.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="FaceRace — Race Your Friends' Faces to a Photo Finish">
-<meta name="twitter:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–20 players.">
+<meta name="twitter:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–35 players.">
 <meta name="twitter:image" content="https://faceraces.com/og-image.png">
 
 <script type="application/ld+json">
@@ -83,7 +83,7 @@
    "name": "How do I play?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Add 2 to 20 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button."
+    "text": "Add 2 to 35 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button."
    }
   },
   {
@@ -829,13 +829,13 @@ input { font-family: inherit; }
 
     <footer class="site-blurb">
       <h2>The photo-finish party game</h2>
-      <p>FaceRace is a free racing game you play with your friends' faces. Add 2–20 photos, pick a track theme and race length, and watch everyone sprint to a photo finish — with boosts, banana peels and a champions' leaderboard. There's also a wheel-of-names picker and a random number generator for quick decisions. No account, no download: it runs right in your browser and even works offline. Everything stays on your device — photos are never uploaded anywhere.</p>
+      <p>FaceRace is a free racing game you play with your friends' faces. Add 2–35 photos, pick a track theme and race length, and watch everyone sprint to a photo finish — with boosts, banana peels and a champions' leaderboard. There's also a wheel-of-names picker and a random number generator for quick decisions. No account, no download: it runs right in your browser and even works offline. Everything stays on your device — photos are never uploaded anywhere.</p>
 
 
       <section class="faq" aria-labelledby="faqTitle">
         <h2 id="faqTitle">About &amp; FAQ</h2>
         <details><summary>What is FaceRace?</summary><p>FaceRace is a free photo-finish racing party game. You add photos of friends, family or coworkers, pick a track theme, and watch their faces race to the finish line with boosts, slips and surprise comebacks.</p></details>
-        <details><summary>How do I play?</summary><p>Add 2 to 20 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button.</p></details>
+        <details><summary>How do I play?</summary><p>Add 2 to 35 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button.</p></details>
         <details><summary>Is it free? Do I need an account or an app?</summary><p>It is completely free. There is no account and no download: it runs in your web browser, works offline once loaded, and can be installed to your home screen like an app.</p></details>
         <details><summary>Are my photos uploaded anywhere?</summary><p>No. Photos stay on your own device and are never uploaded to a server.</p></details>
         <details><summary>What is the Daily Photo Finish?</summary><p>A once-a-day deduction puzzle, similar in spirit to a word game. Eight racers cross the line in a secret order and you have six guesses to find it. After each guess you see green for a racer in the right place, yellow for one spot off, and gray for further away. A new puzzle starts every day at midnight US Eastern time, and you can share your result without spoilers.</p></details>
@@ -911,7 +911,7 @@ input { font-family: inherit; }
         <div class="num">1</div>
         <div class="body">
           <h4>Add your racers</h4>
-          <p>On the <b style="color:var(--text)">Setup</b> tab, tap <b style="color:var(--text)">+ Add racer</b> to add 2–20 friends. Give each one a name and a photo — square photos look best as the circular avatars. Tap an avatar any time to edit it.</p>
+          <p>On the <b style="color:var(--text)">Setup</b> tab, tap <b style="color:var(--text)">+ Add racer</b> to add 2–35 friends. Give each one a name and a photo — square photos look best as the circular avatars. Tap an avatar any time to edit it.</p>
         </div>
       </div>
       <div class="htp-step">
@@ -1241,6 +1241,7 @@ const uiPrompt = (message, { title = "", value = "", placeholder = "", ok = "Sav
     { label: ok, returnInput: true, variant: "primary" },
     { label: "Cancel", value: null, variant: "ghost" } ] });
 
+const MAX_RACERS = 35;   // most racers in one race
 /* ===================== EMOJI AVATARS ===================== */
 const EMOJI_POOL = [
   "🦊","🐼","🐶","🐱","🦁","🐯","🐰","🐨","🐷","🐮","🐸","🐵","🦄","🐲","🦖","🐙",
@@ -1329,7 +1330,7 @@ const cleanEmoji = e => {
 };
 
 function challengeUrl(roster, winner) {
-  const data = (roster || racers).slice(0, 20).map(r => ({ n: String(r.name || "").slice(0, 22), e: r.emoji || "" }));
+  const data = (roster || racers).slice(0, MAX_RACERS).map(r => ({ n: String(r.name || "").slice(0, 22), e: r.emoji || "" }));
   const base = location.protocol.startsWith("http") ? location.origin + location.pathname : "https://faceraces.com/";
   return base + "?c=" + b64urlEncode(JSON.stringify(data)) + (winner ? "&w=" + encodeURIComponent(String(winner).slice(0, 22)) : "");
 }
@@ -1361,7 +1362,7 @@ async function offerChallengeFromUrl() {
   let roster;
   try { roster = JSON.parse(b64urlDecode(code)); } catch { return; }
   if (!Array.isArray(roster) || roster.length < 2) return;
-  roster = roster.slice(0, 20).map(r => ({ name: String(r && r.n || "Racer").slice(0, 22) || "Racer", emoji: cleanEmoji(r && r.e) }));
+  roster = roster.slice(0, MAX_RACERS).map(r => ({ name: String(r && r.n || "Racer").slice(0, 22) || "Racer", emoji: cleanEmoji(r && r.e) }));
 
   const names = roster.slice(0, 3).map(r => r.name).join(", ") + (roster.length > 3 ? "…" : "");
   const buttons = [{ label: "🏁 Race them now", value: "race", variant: "primary" }, { label: "Load racers only", value: "replace", variant: "teal" }];
@@ -1376,7 +1377,7 @@ async function offerChallengeFromUrl() {
   });
   if (!choice) return;
   const fresh = roster.map(r => ({ id: uid(), name: r.name, img: null, emoji: r.emoji, wins: 0, podiums: 0, races: 0 }));
-  racers = choice === "append" ? [...racers, ...fresh].slice(0, 20) : fresh;
+  racers = choice === "append" ? [...racers, ...fresh].slice(0, MAX_RACERS) : fresh;
   saveRacers(); renderRacers();
   track("challenge_accepted", { racers: fresh.length, mode: choice });
   if (choice === "race") { doStartRace(false); return; }
@@ -1461,14 +1462,14 @@ if (isIOS()) $("#installBtn").style.display = "";
 /* ===================== RENDER RACERS ===================== */
 function renderRacers() {
   const grid = $("#racerGrid");
-  $("#countPill").textContent = `${racers.length} / 20`;
+  $("#countPill").textContent = `${racers.length} / ${MAX_RACERS}`;
   grid.innerHTML = "";
 
   if (racers.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty";
     empty.style.gridColumn = "1 / -1";
-    empty.innerHTML = `<div class="big">📸</div><p>Add 2–20 racers with their own photos to start a race. Tap below to add your first one.</p>
+    empty.innerHTML = `<div class="big">📸</div><p>Add 2–35 racers with their own photos to start a race. Tap below to add your first one.</p>
       <button class="btn teal lg" id="demoBtn" style="margin-top:10px">▶ Watch a 10-second demo race</button>`;
     grid.appendChild(empty);
     $("#demoBtn").onclick = startDemoRace;
@@ -1495,7 +1496,7 @@ function renderRacers() {
     grid.appendChild(card);
   });
 
-  if (racers.length < 20) {
+  if (racers.length < MAX_RACERS) {
     const add = document.createElement("div");
     add.className = "add-card" + (racers.length === 0 ? " first" : "");
     add.innerHTML = `<div class="plus">+</div>Add racer`;
@@ -1636,7 +1637,7 @@ $("#editSave").onclick = () => {
     r.name = name; r.img = pendingImg; r.emoji = pendingEmoji || r.emoji || randomEmoji();
     track("racer_edited", { has_photo: !!pendingImg });
   } else {
-    if (racers.length >= 20) { closeEdit(); return; }
+    if (racers.length >= MAX_RACERS) { closeEdit(); return; }
     racers.push({ id: uid(), name, img: pendingImg, emoji: pendingEmoji || randomEmoji(), wins: 0, podiums: 0, races: 0 });
     track("racer_added", { has_photo: !!pendingImg, total: racers.length });
   }
@@ -1742,13 +1743,13 @@ async function loadPreset(id) {
   }
   const replace = mode === "replace";
   // matching names keep their existing stats; brand-new racers start fresh
-  const fresh = p.racers.slice(0, 20).map(r => {
+  const fresh = p.racers.slice(0, MAX_RACERS).map(r => {
     const prior = !replace && racers.find(x => x.name === r.name);
     return { id: uid(), name: r.name, img: r.img, emoji: r.emoji || randomEmoji(),
       wins: prior?.wins || 0, podiums: prior?.podiums || 0, races: prior?.races || 0 };
   });
   if (replace) racers = fresh;
-  else racers = [...racers, ...fresh].slice(0, 20);
+  else racers = [...racers, ...fresh].slice(0, MAX_RACERS);
   saveRacers(); renderRacers(); beep(720, .07);
   track("preset_loaded", { racers: fresh.length, mode });
 }
@@ -2175,7 +2176,7 @@ async function launchRace(descriptor){
     cam:makeCamera(), P:makeParticles(theme.mode==="oval"?520:420),
     simT:0, realStart:0, lastTs:0, running:false, timeScale:1, targetScale:1,
     phase:0, // 0 early,1 mid,2 late,3 final,4 finish
-    finishSeq:false, firstCrossIdx:-1, results:null,
+    finishSeq:false, firstCrossIdx:-1, results:null, lastFin:Math.max(...desc.racers.map(r=>r.finishAt)),
     ended:false, trackPx:0, margin:0, finishX:0, laneGap:20,
     reduceMotion:matchMedia("(prefers-reduced-motion: reduce)").matches,
     leadP:0, lastLeader:null, camReady:false, flash:0, flashCol:null,
@@ -2304,7 +2305,7 @@ function updateSim(dt){
 
   // everyone across (or safety timeout) → build results & short hold before finish screen
   const allDone=rd.runners.every(r=>r.crossed);
-  const timeout = t>desc.dur*1.15;
+  const timeout = t>Math.max(desc.dur*1.15, rd.lastFin+1.5);
   if((allDone||timeout) && !rd.results){
     if(timeout){ // force any stragglers home in scheduled order
       rd.runners.filter(r=>!r.crossed).sort((a,b)=>desc.racers[a.idx].finishAt-desc.racers[b.idx].finishAt)
@@ -2412,7 +2413,11 @@ function racerScreen(run){
   // big fields: shrink the faces so neighbouring lanes stay readable (full size once there is room)
   const crowd=clamp(rd.laneGap/(BASE_R*CROWD_K),CROWD_MIN,1);
   let scale=rd.cam.zoom*crowd*(th.depthScale?th.depthScale(run.idx,rd.desc.n,p,rd):1);
-  return {sx,sy:sy-run.hop*rd.cam.zoom,scale};
+  // big fields: stagger neighbouring lanes into three columns so faces sit side by side instead of on top of each other.
+  // It fades out toward the line so a photo finish is still read straight off the screen.
+  const stag=clamp((1-crowd)/(1-CROWD_MIN),0,1);
+  const dx=stag>0 ? ((run.idx%3)-1)*BASE_R*scale*1.7*stag*(1-smoothstep((p-0.82)/0.16)) : 0;
+  return {sx:sx+dx,sy:sy-run.hop*rd.cam.zoom,scale};
 }
 
 function drawRacer(ctx,run){
@@ -2967,7 +2972,10 @@ arena:{
     let mean=0,cnt=0; for(const r of rd.runners){mean+=r.crossed?1:r.prog;cnt++;} mean/=Math.max(1,cnt);
     const q=clamp(mean+(run.prog-mean)*(rd.desc.n>6?3.2:1.5),0,1);
     const ang=-Math.PI/2 + q*laps*TAU;
-    const laneR=(run.idx-(rd.desc.n-1)/2)*Math.min(14,rd.ch*0.18/rd.desc.n);
+    const nn=rd.desc.n;
+    // big fields use three staggered rings so neighbours don't sit on top of each other
+    const laneR=nn>12 ? ((run.idx%3)-1)*Math.min(26,rd.ch*0.05) + ((run.idx/3|0)-(nn/3-1)/2)*0.8
+                      : (run.idx-(nn-1)/2)*Math.min(14,rd.ch*0.18/nn);
     const bob=Math.sin(rd.simT*3+run.bobPh)*3;
     const sx=g.cx+Math.cos(ang)*(g.rx+laneR);
     const sy=g.cy+Math.sin(ang)*(g.ry+laneR*0.6)+bob;
