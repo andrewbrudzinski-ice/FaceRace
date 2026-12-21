@@ -33,7 +33,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 
 <title>FaceRace — Photo-Finish Racing Game for Friends & Groups</title>
-<meta name="description" content="Race your friends' faces to a photo finish! Add 2–20 photos, pick a theme, and watch them sprint to the line. Free party game with a wheel picker, leaderboards and race history — no download needed.">
+<meta name="description" content="Race your friends' faces to a photo finish! Add 2–35 photos, pick a theme, and watch them sprint to the line. Free party game with a wheel picker, leaderboards and race history — no download needed.">
 <link rel="canonical" href="https://faceraces.com/">
 <link rel="alternate" type="text/plain" href="https://faceraces.com/llms.txt" title="Site summary for AI assistants">
 
@@ -42,13 +42,13 @@
 <meta property="og:site_name" content="FaceRace">
 <meta property="og:url" content="https://faceraces.com/">
 <meta property="og:title" content="FaceRace — Race Your Friends' Faces to a Photo Finish">
-<meta property="og:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–20 players with themes, random events, a wheel picker and leaderboards.">
+<meta property="og:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–35 players with themes, random events, a wheel picker and leaderboards.">
 <meta property="og:image" content="https://faceraces.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="FaceRace — Race Your Friends' Faces to a Photo Finish">
-<meta name="twitter:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–20 players.">
+<meta name="twitter:description" content="Add your friends' photos, hit go, and crown a champion. Free party racing game for 2–35 players.">
 <meta name="twitter:image" content="https://faceraces.com/og-image.png">
 
 <script type="application/ld+json">
@@ -83,7 +83,7 @@
    "name": "How do I play?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Add 2 to 20 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button."
+    "text": "Add 2 to 35 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button."
    }
   },
   {
@@ -213,6 +213,16 @@ input { font-family: inherit; }
 }
 .icon-btn:active { transform: scale(.92); }
 .head-actions { display: flex; gap: 9px; }
+/* small phones (360px Android etc.): keep all four header buttons on screen — the bar used to run 18px off the right edge */
+@media (max-width: 400px) {
+  .topbar { gap: 8px; }
+  .brand { gap: 8px; min-width: 0; }
+  .brand .flag { width: 38px; height: 38px; font-size: 20px; flex-shrink: 0; }
+  .brand .tag { display: none; }
+  .brand h1 { font-size: 20px; }
+  .head-actions { gap: 6px; flex-shrink: 0; }
+  .icon-btn { width: 40px; height: 40px; font-size: 18px; border-radius: 12px; }
+}
 
 /* ============ TABS ============ */
 .tabs {
@@ -397,6 +407,7 @@ input { font-family: inherit; }
   font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; color: #fff;
   text-shadow: 0 2px 12px rgba(0,0,0,.8);
 }
+.race-btns { display: flex; gap: 8px; pointer-events: none; }
 .race-close {
   pointer-events: auto; width: 40px; height: 40px; border-radius: 12px; background: rgba(6,8,18,.5);
   display: grid; place-items: center; font-size: 17px; border: 1px solid rgba(255,255,255,.14); color: #fff;
@@ -818,13 +829,13 @@ input { font-family: inherit; }
 
     <footer class="site-blurb">
       <h2>The photo-finish party game</h2>
-      <p>FaceRace is a free racing game you play with your friends' faces. Add 2–20 photos, pick a track theme and race length, and watch everyone sprint to a photo finish — with boosts, banana peels and a champions' leaderboard. There's also a wheel-of-names picker and a random number generator for quick decisions. No account, no download: it runs right in your browser and even works offline. Everything stays on your device — photos are never uploaded anywhere.</p>
+      <p>FaceRace is a free racing game you play with your friends' faces. Add 2–35 photos, pick a track theme and race length, and watch everyone sprint to a photo finish — with boosts, banana peels and a champions' leaderboard. There's also a wheel-of-names picker and a random number generator for quick decisions. No account, no download: it runs right in your browser and even works offline. Everything stays on your device — photos are never uploaded anywhere.</p>
 
 
       <section class="faq" aria-labelledby="faqTitle">
         <h2 id="faqTitle">About &amp; FAQ</h2>
         <details><summary>What is FaceRace?</summary><p>FaceRace is a free photo-finish racing party game. You add photos of friends, family or coworkers, pick a track theme, and watch their faces race to the finish line with boosts, slips and surprise comebacks.</p></details>
-        <details><summary>How do I play?</summary><p>Add 2 to 20 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button.</p></details>
+        <details><summary>How do I play?</summary><p>Add 2 to 35 photos (or emoji racers), choose a theme and race length (10, 20, 30 or 60 seconds), pick a mode (Normal, Chaos or Insane), and press Race. When it ends you get a finish screen with results, awards, a rematch button and a share button.</p></details>
         <details><summary>Is it free? Do I need an account or an app?</summary><p>It is completely free. There is no account and no download: it runs in your web browser, works offline once loaded, and can be installed to your home screen like an app.</p></details>
         <details><summary>Are my photos uploaded anywhere?</summary><p>No. Photos stay on your own device and are never uploaded to a server.</p></details>
         <details><summary>What is the Daily Photo Finish?</summary><p>A once-a-day deduction puzzle, similar in spirit to a word game. Eight racers cross the line in a secret order and you have six guesses to find it. After each guess you see green for a racer in the right place, yellow for one spot off, and gray for further away. A new puzzle starts every day at midnight US Eastern time, and you can share your result without spoilers.</p></details>
@@ -900,7 +911,7 @@ input { font-family: inherit; }
         <div class="num">1</div>
         <div class="body">
           <h4>Add your racers</h4>
-          <p>On the <b style="color:var(--text)">Setup</b> tab, tap <b style="color:var(--text)">+ Add racer</b> to add 2–20 friends. Give each one a name and a photo — square photos look best as the circular avatars. Tap an avatar any time to edit it.</p>
+          <p>On the <b style="color:var(--text)">Setup</b> tab, tap <b style="color:var(--text)">+ Add racer</b> to add 2–35 friends. Give each one a name and a photo — square photos look best as the circular avatars. Tap an avatar any time to edit it.</p>
         </div>
       </div>
       <div class="htp-step">
@@ -1028,7 +1039,7 @@ input { font-family: inherit; }
     <div class="race-top">
       <div class="lead-pill" id="leadPill"><span class="lbl">LEAD</span> <span id="leadName">—</span></div>
       <div class="timer" id="raceTimer">0.0</div>
-      <button class="race-close" id="raceClose">✕</button>
+      <div class="race-btns"><button class="race-close" id="raceFull" aria-label="Full screen" style="display:none">⛶</button><button class="race-close" id="raceClose" aria-label="Close race">✕</button></div>
     </div>
     <div class="event-banner" id="eventBanner"></div>
   </div>
@@ -1230,6 +1241,7 @@ const uiPrompt = (message, { title = "", value = "", placeholder = "", ok = "Sav
     { label: ok, returnInput: true, variant: "primary" },
     { label: "Cancel", value: null, variant: "ghost" } ] });
 
+const MAX_RACERS = 35;   // most racers in one race
 /* ===================== EMOJI AVATARS ===================== */
 const EMOJI_POOL = [
   "🦊","🐼","🐶","🐱","🦁","🐯","🐰","🐨","🐷","🐮","🐸","🐵","🦄","🐲","🦖","🐙",
@@ -1318,7 +1330,7 @@ const cleanEmoji = e => {
 };
 
 function challengeUrl(roster, winner) {
-  const data = (roster || racers).slice(0, 20).map(r => ({ n: String(r.name || "").slice(0, 22), e: r.emoji || "" }));
+  const data = (roster || racers).slice(0, MAX_RACERS).map(r => ({ n: String(r.name || "").slice(0, 22), e: r.emoji || "" }));
   const base = location.protocol.startsWith("http") ? location.origin + location.pathname : "https://faceraces.com/";
   return base + "?c=" + b64urlEncode(JSON.stringify(data)) + (winner ? "&w=" + encodeURIComponent(String(winner).slice(0, 22)) : "");
 }
@@ -1350,7 +1362,7 @@ async function offerChallengeFromUrl() {
   let roster;
   try { roster = JSON.parse(b64urlDecode(code)); } catch { return; }
   if (!Array.isArray(roster) || roster.length < 2) return;
-  roster = roster.slice(0, 20).map(r => ({ name: String(r && r.n || "Racer").slice(0, 22) || "Racer", emoji: cleanEmoji(r && r.e) }));
+  roster = roster.slice(0, MAX_RACERS).map(r => ({ name: String(r && r.n || "Racer").slice(0, 22) || "Racer", emoji: cleanEmoji(r && r.e) }));
 
   const names = roster.slice(0, 3).map(r => r.name).join(", ") + (roster.length > 3 ? "…" : "");
   const buttons = [{ label: "🏁 Race them now", value: "race", variant: "primary" }, { label: "Load racers only", value: "replace", variant: "teal" }];
@@ -1365,7 +1377,7 @@ async function offerChallengeFromUrl() {
   });
   if (!choice) return;
   const fresh = roster.map(r => ({ id: uid(), name: r.name, img: null, emoji: r.emoji, wins: 0, podiums: 0, races: 0 }));
-  racers = choice === "append" ? [...racers, ...fresh].slice(0, 20) : fresh;
+  racers = choice === "append" ? [...racers, ...fresh].slice(0, MAX_RACERS) : fresh;
   saveRacers(); renderRacers();
   track("challenge_accepted", { racers: fresh.length, mode: choice });
   if (choice === "race") { doStartRace(false); return; }
@@ -1450,14 +1462,14 @@ if (isIOS()) $("#installBtn").style.display = "";
 /* ===================== RENDER RACERS ===================== */
 function renderRacers() {
   const grid = $("#racerGrid");
-  $("#countPill").textContent = `${racers.length} / 20`;
+  $("#countPill").textContent = `${racers.length} / ${MAX_RACERS}`;
   grid.innerHTML = "";
 
   if (racers.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty";
     empty.style.gridColumn = "1 / -1";
-    empty.innerHTML = `<div class="big">📸</div><p>Add 2–20 racers with their own photos to start a race. Tap below to add your first one.</p>
+    empty.innerHTML = `<div class="big">📸</div><p>Add 2–35 racers with their own photos to start a race. Tap below to add your first one.</p>
       <button class="btn teal lg" id="demoBtn" style="margin-top:10px">▶ Watch a 10-second demo race</button>`;
     grid.appendChild(empty);
     $("#demoBtn").onclick = startDemoRace;
@@ -1484,7 +1496,7 @@ function renderRacers() {
     grid.appendChild(card);
   });
 
-  if (racers.length < 20) {
+  if (racers.length < MAX_RACERS) {
     const add = document.createElement("div");
     add.className = "add-card" + (racers.length === 0 ? " first" : "");
     add.innerHTML = `<div class="plus">+</div>Add racer`;
@@ -1625,7 +1637,7 @@ $("#editSave").onclick = () => {
     r.name = name; r.img = pendingImg; r.emoji = pendingEmoji || r.emoji || randomEmoji();
     track("racer_edited", { has_photo: !!pendingImg });
   } else {
-    if (racers.length >= 20) { closeEdit(); return; }
+    if (racers.length >= MAX_RACERS) { closeEdit(); return; }
     racers.push({ id: uid(), name, img: pendingImg, emoji: pendingEmoji || randomEmoji(), wins: 0, podiums: 0, races: 0 });
     track("racer_added", { has_photo: !!pendingImg, total: racers.length });
   }
@@ -1731,13 +1743,13 @@ async function loadPreset(id) {
   }
   const replace = mode === "replace";
   // matching names keep their existing stats; brand-new racers start fresh
-  const fresh = p.racers.slice(0, 20).map(r => {
+  const fresh = p.racers.slice(0, MAX_RACERS).map(r => {
     const prior = !replace && racers.find(x => x.name === r.name);
     return { id: uid(), name: r.name, img: r.img, emoji: r.emoji || randomEmoji(),
       wins: prior?.wins || 0, podiums: prior?.podiums || 0, races: prior?.races || 0 };
   });
   if (replace) racers = fresh;
-  else racers = [...racers, ...fresh].slice(0, 20);
+  else racers = [...racers, ...fresh].slice(0, MAX_RACERS);
   saveRacers(); renderRacers(); beep(720, .07);
   track("preset_loaded", { racers: fresh.length, mode });
 }
@@ -1930,15 +1942,17 @@ const nowMs=()=>performance.now();
 
 /* ---------- race modes ---------- */
 const RACE_MODES={
-  normal:{key:"normal",name:"Normal",tagline:"A clean race with the odd surprise",chaosDots:1,eventRate:.75,wobble:.85,camAmp:1,multiChance:.18},
-  chaos: {key:"chaos", name:"Chaos", tagline:"Frequent boosts, slips & big comebacks",chaosDots:2,eventRate:1.4, wobble:1.2, camAmp:1.3,multiChance:.4},
-  insane:{key:"insane",name:"Insane",tagline:"Total mayhem — anything can happen",chaosDots:3,eventRate:2.3, wobble:1.65,camAmp:1.6,multiChance:.6}
+  normal:{key:"normal",name:"Normal",tagline:"A clean race with the odd surprise",chaosDots:1,eventRate:.75,wobble:.85,mag:.8,camAmp:1,multiChance:.18},
+  chaos: {key:"chaos", name:"Chaos", tagline:"Frequent boosts, slips & big comebacks",chaosDots:2,eventRate:1.4, wobble:1.2, mag:1.2,camAmp:1.3,multiChance:.4},
+  insane:{key:"insane",name:"Insane",tagline:"Total mayhem — anything can happen",chaosDots:3,eventRate:2.3, wobble:1.65,mag:1.7,camAmp:1.6,multiChance:.6}
 };
 
 /* Convergence window: the field runs as a jostling pack, then smoothly locks
    into its predetermined order in the final stretch. Events only bump the
    PACK phase (scaled by 1-w) so they add drama without changing the winner. */
-const CONV_START=0.56, CONV_END=0.9, PACK_FIN=0.92;
+/* Race feel is tuned by measurement (see RACE_TUNING.md): finish spacing, late drama, jostle strength. */
+const RACE_TUNE={win:0.821, span:0.16, gap1:0.02, grow:0.764, gmin:0.09, modeK:0.6, wobN:0.408, evN:1.2, convStart:0.1, convEnd:0.744, wob:0.5, ev:1.008, kick:0.019, kickA:0.601, kickB:1};
+const CONV_START=RACE_TUNE.convStart, CONV_END=RACE_TUNE.convEnd, PACK_FIN=0.92;
 
 /* =====================================================================
    RACE SIMULATION  (pure, seeded)
@@ -1955,18 +1969,28 @@ function buildRace(seed, count, opts){
   const racers=[];
   for(let i=0;i<n;i++)racers.push({
     phase:rng()*TAU, phase2:rng()*TAU,
-    wob:(0.035+rng()*0.04)*mode.wobble,
+    wob:(0.035+rng()*0.04)*Math.pow(mode.wobble,RACE_TUNE.modeK)*RACE_TUNE.wob*Math.pow(6/Math.max(n,2),RACE_TUNE.wobN),
     f1:0.7+rng()*0.5, f2:1.3+rng()*0.7,
     finishAt:0, place:0
   });
-  order.forEach((ri,place)=>{
-    racers[ri].place=place;
-    // winner ~0.84·dur, last ~0.975·dur — a tight, uncertain finish
-    racers[ri].finishAt=dur*(0.84+(n<=1?0:place/(n-1))*0.135);
-  });
+  // Crossing times: winner at RACE_TUNE.win·dur. With gap1>0 the first gaps are a photo-finish sized
+  // fraction of the race (so 2–3 racers are still neck and neck) and the whole field stays within `span`.
+  const gaps=[];let gtot=0;
+  for(let p=0;p<n-1;p++){const g=RACE_TUNE.gap1>0?dur*RACE_TUNE.gap1*(1+RACE_TUNE.grow*p):dur*RACE_TUNE.span/Math.max(1,n-1);gaps.push(g);gtot+=g;}
+  const gscale=gtot>dur*RACE_TUNE.span?dur*RACE_TUNE.span/gtot:1;
+  // never closer than gmin seconds: below ~5 frames the on-screen order can disagree with the official result
+  const cross=[dur*RACE_TUNE.win];for(let p=0;p<n-1;p++)cross.push(cross[p]+Math.max(RACE_TUNE.gmin,gaps[p]*gscale));
+  order.forEach((ri,place)=>{ racers[ri].place=place; racers[ri].finishAt=cross[place]; });
 
   // event timeline
   const events=buildEvents(rng,n,dur,mode,opts.theme,opts.eventsOn!==false);
+  // Late drama: a challenger (2nd or 3rd) leads the winner for a stretch near the end, then the winner reels them in.
+  // Drawn LAST so the finishing order and the events above are exactly what they always were.
+  const kr=rng(), kr2=rng();
+  if(RACE_TUNE.kick>0 && n>1 && opts.eventsOn!==false){
+    const ch=order[(kr<0.65||n<3)?1:2];
+    racers[ch].kick=RACE_TUNE.kick*(0.7+0.6*kr2);
+  }
   return {seed,n,dur,order,racers,events,mode:mode.key,theme:opts.theme};
 }
 
@@ -1990,7 +2014,7 @@ function buildEvents(rng,n,dur,mode,themeId,eventsOn){
   if(!eventsOn)return [];
   const evs=[];
   // number of events scales with duration, racer count and mode
-  const base=Math.round((dur/6)*mode.eventRate*clamp(n/6,0.7,2.2));
+  const base=Math.round((dur/6)*Math.pow(mode.eventRate,RACE_TUNE.modeK)*clamp(n/6,0.7,2.2));
   const total=clamp(base,mode.key==="normal"?1:3,26);
   // events live in [1.0 .. CONV_END·dur]; a few "last-second" allowed later
   for(let e=0;e<total;e++){
@@ -2006,7 +2030,7 @@ function buildEvents(rng,n,dur,mode,themeId,eventsOn){
       const i=(rng()*n)|0;
       if(chosen.has(i))continue; chosen.add(i);
       let sign=kd.sign; if(kd.kind==="chaos")sign=rng()<.5?1:-1;
-      targets.push({i,sign,mag:kd.mag*(0.7+rng()*0.6)});
+      targets.push({i,sign,mag:kd.mag*(0.7+rng()*0.6)*RACE_TUNE.ev*Math.pow(mode.mag,RACE_TUNE.modeK)*Math.pow(6/Math.max(n,2),RACE_TUNE.evN)});
     }
     evs.push({t0,dur:evdur,kind:kd.kind,spin:kd.spin||0,shake:kd.shake||0,targets,fired:false,
       themeId, id:e});
@@ -2031,8 +2055,11 @@ function progressAt(desc,i,t){
     const tg=ev.targets;
     for(let k=0;k<tg.length;k++) if(tg[k].i===i){ evo+=tg[k].sign*tg[k].mag*evPulse(local); }
   }
-  evo*=(1-w*0.85);
-  let target=(1-w)*pack + w*own + wob + evo;
+  evo*=(1-w*0.85)*clamp((rp.finishAt-t)/1.2,0,1); // event nudges die away in the last 1.2 s so crossing times (and the order) stay exactly as scheduled
+  let kick=0;
+  if(rp.kick){const wf=desc.racers[desc.order[0]].finishAt, a=wf*RACE_TUNE.kickA, b=wf*RACE_TUNE.kickB;
+    if(t>a&&t<b)kick=rp.kick*Math.sin(Math.PI*(t-a)/(b-a));}
+  let target=(1-w)*pack + w*own + wob + evo + kick;
   // gate: can't reach the line until near its own scheduled crossing
   const cap=(t < rp.finishAt-0.12)?0.965:1.25;
   return clamp(target,0,cap);
@@ -2066,6 +2093,7 @@ function spawnP(P,x,y,vx,vy,life,size,kind,col){
    ===================================================================== */
 let rd=null;              // active race runtime
 let raceRAF=null;
+const CROWD_K=1.9, CROWD_MIN=0.5;   // face shrink for crowded lanes: radius ≤ lane pitch/CROWD_K·…, never below half size
 const BASE_R=23;          // racer face radius (screen px @ scale 1)
 let lastDescriptor=null;  // for "Same Race"
 
@@ -2148,7 +2176,7 @@ async function launchRace(descriptor){
     cam:makeCamera(), P:makeParticles(theme.mode==="oval"?520:420),
     simT:0, realStart:0, lastTs:0, running:false, timeScale:1, targetScale:1,
     phase:0, // 0 early,1 mid,2 late,3 final,4 finish
-    finishSeq:false, firstCrossIdx:-1, results:null,
+    finishSeq:false, firstCrossIdx:-1, results:null, lastFin:Math.max(...desc.racers.map(r=>r.finishAt)),
     ended:false, trackPx:0, margin:0, finishX:0, laneGap:20,
     reduceMotion:matchMedia("(prefers-reduced-motion: reduce)").matches,
     leadP:0, lastLeader:null, camReady:false, flash:0, flashCol:null,
@@ -2277,7 +2305,7 @@ function updateSim(dt){
 
   // everyone across (or safety timeout) → build results & short hold before finish screen
   const allDone=rd.runners.every(r=>r.crossed);
-  const timeout = t>desc.dur*1.15;
+  const timeout = t>Math.max(desc.dur*1.15, rd.lastFin+1.5);
   if((allDone||timeout) && !rd.results){
     if(timeout){ // force any stragglers home in scheduled order
       rd.runners.filter(r=>!r.crossed).sort((a,b)=>desc.racers[a.idx].finishAt-desc.racers[b.idx].finishAt)
@@ -2382,8 +2410,14 @@ function racerScreen(run){
   const wx=worldX(rd,p);
   const wy=racerWorldY(run);
   const [sx,sy]=w2s(rd,wx,wy);
-  let scale=rd.cam.zoom*(th.depthScale?th.depthScale(run.idx,rd.desc.n,p,rd):1);
-  return {sx,sy:sy-run.hop*rd.cam.zoom,scale};
+  // big fields: shrink the faces so neighbouring lanes stay readable (full size once there is room)
+  const crowd=clamp(rd.laneGap/(BASE_R*CROWD_K),CROWD_MIN,1);
+  let scale=rd.cam.zoom*crowd*(th.depthScale?th.depthScale(run.idx,rd.desc.n,p,rd):1);
+  // big fields: stagger neighbouring lanes into three columns so faces sit side by side instead of on top of each other.
+  // It fades out toward the line so a photo finish is still read straight off the screen.
+  const stag=clamp((1-crowd)/(1-CROWD_MIN),0,1);
+  const dx=stag>0 ? ((run.idx%3)-1)*BASE_R*scale*1.7*stag*(1-smoothstep((p-0.82)/0.16)) : 0;
+  return {sx:sx+dx,sy:sy-run.hop*rd.cam.zoom,scale};
 }
 
 function drawRacer(ctx,run){
@@ -2933,12 +2967,19 @@ arena:{
   // OVAL layout: progress → angle around an ellipse; laps handled by scaling
   ovalGeom(rd){ const cx=rd.cw/2, cy=rd.ch*0.54; const rx=Math.min(rd.cw*0.4,320), ry=Math.min(rd.ch*0.3,220); return {cx,cy,rx,ry}; },
   ovalPos(run,rd){ const g=rd.theme.ovalGeom(rd);
-    const laps=1.6; const ang=-Math.PI/2 + run.prog*laps*TAU;
-    const laneR=(run.idx-(rd.desc.n-1)/2)*Math.min(14,rd.ch*0.18/rd.desc.n);
+    const laps=1.6;
+    // spread the pack round the oval: exaggerate each racer's gap to the pack average (capped at the line) so big fields don't sit in one clump
+    let mean=0,cnt=0; for(const r of rd.runners){mean+=r.crossed?1:r.prog;cnt++;} mean/=Math.max(1,cnt);
+    const q=clamp(mean+(run.prog-mean)*(rd.desc.n>6?3.2:1.5),0,1);
+    const ang=-Math.PI/2 + q*laps*TAU;
+    const nn=rd.desc.n;
+    // big fields use three staggered rings so neighbours don't sit on top of each other
+    const laneR=nn>12 ? ((run.idx%3)-1)*Math.min(26,rd.ch*0.05) + ((run.idx/3|0)-(nn/3-1)/2)*0.8
+                      : (run.idx-(nn-1)/2)*Math.min(14,rd.ch*0.18/nn);
     const bob=Math.sin(rd.simT*3+run.bobPh)*3;
     const sx=g.cx+Math.cos(ang)*(g.rx+laneR);
     const sy=g.cy+Math.sin(ang)*(g.ry+laneR*0.6)+bob;
-    const scale=0.7+ (Math.sin(ang)*0.5+0.5)*0.5; // depth: front bigger
+    const scale=(0.7+ (Math.sin(ang)*0.5+0.5)*0.5)*clamp(8/rd.desc.n,0.45,1); // depth: front bigger; smaller faces in big fields
     return {sx,sy,scale};
   },
   drawGround(ctx,rd){ const g=rd.theme.ovalGeom(rd);
@@ -3831,6 +3872,7 @@ function closeRace(){
   if(rd)rd.running=false; rd=null;
   stopClipRecording(true); const wasDaily = dailyMode; endDemo();
   audioStopTheme();
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   $("#raceStage").classList.remove("open");
   $("#finishScreen").classList.remove("show");
   document.querySelector('meta[name=theme-color]').setAttribute("content","#0b0e1a");
@@ -4135,6 +4177,20 @@ $("#genNumBtn").onclick = () => {
     }
   }, 50);
 };
+
+/* Full screen for projectors / classroom screens (hidden where the browser has no Fullscreen API, e.g. iPhone Safari). */
+(function () {
+  const b = $("#raceFull"); if (!b || !document.fullscreenEnabled) return;
+  b.style.display = "grid";
+  b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else $("#raceStage").requestFullscreen().catch(() => {}); };
+  document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement ? "🗗" : "⛶"; dispatchEvent(new Event("resize")); });
+})();
+/* Space starts the race from the lobby (handy on a laptop hooked to a screen). */
+document.addEventListener("keydown", e => {
+  if (e.key !== " " || e.repeat || !$("#raceLobby").classList.contains("open")) return;
+  if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test((document.activeElement || {}).tagName || "")) return;
+  e.preventDefault(); $("#lobbyStart").click();
+});
 
 /* Escape closes the edit / how-to-play modals (the dialog manages its own). */
 document.addEventListener("keydown", e => {
