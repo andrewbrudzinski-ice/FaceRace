@@ -48,3 +48,15 @@ those races).
 race time-out now follows the last scheduled finish, because 35 finishers need more room than the old fixed 1.15x. Checked:
 0 on-screen order mismatches in 5,040 races (up to 35 racers, all modes), plus the roster, wheel, finish screen and all 11
 themes at 35 racers on a 360px phone.
+
+## Constant motion (no stop-go)
+Andrew's feedback: racers stopped, went, stopped, went. Measured with `node tools/race-tuning/stall.js` (how often a racer
+is effectively standing still), found three causes, fixed all of them:
+1. **Frozen before the line.** A hard cap parked every racer at 96.5% for about half a second before its finish. Removed.
+2. **Slow start.** The pack eased in from a standstill, so racers sat at the line after "GO". The pack now leaves at a steady speed.
+3. **Bumps that bounce back.** Boosts and slips were short bumps that returned to zero, and the engine never moves a racer
+   backward, so the return froze them. Events are now longer swells (`evDur`) that can never take away more than `slow` of a
+   racer's cruising speed, and the jostle is capped the same way (`wslow`).
+Result in the simulation: racers stand still ~5–8% of the time and stop about once each per race before; now ~0%
+(0 to 0.03 stops per racer). In the real app, 0 backward moves and 0% standing still in sampled frames. The finishing
+order is unchanged and 0 on-screen order mismatches in 5,040 races.

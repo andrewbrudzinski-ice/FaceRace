@@ -5,7 +5,7 @@ const a=SRC.indexOf('function mulberry32'), b=SRC.indexOf('/* ==================
 const BASE=SRC.slice(a,b);
 function load(tune,patches){
   let code=BASE;
-  if(tune){const o=Object.assign({win:0.84,span:0.135,gap1:0,grow:0,gmin:0,modeK:1,wobN:0,evN:0,convStart:.56,convEnd:.9,wob:1,ev:1,kick:0,kickA:.62,kickB:.97},tune);
+  if(tune){const o=Object.assign({win:0.84,span:0.135,gap1:0,grow:0,gmin:0,evDur:1,slow:9,wslow:9,modeK:1,wobN:0,evN:0,convStart:.56,convEnd:.9,wob:1,ev:1,kick:0,kickA:.62,kickB:.97},tune);
     code=code.replace(/const RACE_TUNE=\{[^}]*\};/,'const RACE_TUNE='+JSON.stringify(o)+';');}
   for(const [re,rep] of (patches||[])){ if(!re.test(code)) throw new Error('patch not found '+re); code=code.replace(re,rep); }
   const ctx={Math,console};vm.createContext(ctx);
@@ -16,7 +16,7 @@ function load(tune,patches){
 function playRace(API,seed,n,dur,mode){
   const desc=API.buildRace(seed,n,{duration:dur,mode,theme:'street',eventsOn:true});
   const dt=1/60, CHASE=0.28;
-  const prog=new Array(n).fill(0), crossed=new Array(n).fill(false), crossT=new Array(n).fill(0);
+  const prog=new Array(n).fill(0), crossed=new Array(n).fill(false), crossT=new Array(n).fill(0); const slowRun=new Array(n).fill(0); let stops=0;
   let leader=-1, leadChanges=0, overtakes=0, rank=null, t=0;
   const leaderAt={}; const Wf=desc.racers[desc.order[0]].finishAt; const probes=[.6,.8,.92]; let lateLead=0,lateLeader=-1;
   const maxT=Math.max(dur*1.15,Math.max(...desc.racers.map(r=>r.finishAt))+1.5); let allDone=false;
@@ -26,6 +26,7 @@ function playRace(API,seed,n,dur,mode){
       const target=API.progressAt(desc,i,t);
       let v=(target-prog[i])/CHASE; if(v<0)v=0;
       prog[i]+=v*dt; if(prog[i]>=1){prog[i]=1;crossed[i]=true;crossT[i]=t;}
+      {const Fi=desc.racers[i].finishAt;if(!crossed[i]&&t>0.3&&t<Fi-0.1){ if(v<0.25/Fi)slowRun[i]++; else {if(slowRun[i]>=12)stops++; slowRun[i]=0;} }}
     }
     const idx=[...Array(n).keys()].sort((x,y)=>{ if(crossed[x]&&crossed[y])return crossT[x]-crossT[y]; if(crossed[x])return -1; if(crossed[y])return 1; return prog[y]-prog[x];});
     const newRank=new Array(n); idx.forEach((r,p)=>newRank[r]=p+1);
@@ -43,7 +44,7 @@ function playRace(API,seed,n,dur,mode){
   const span=crossT[visualOrder[n-1]]-crossT[visualOrder[0]];
   const winner=desc.order[0];
   let energy=0;for(const ev of desc.events)for(const tg of ev.targets)energy+=Math.abs(tg.mag)*ev.dur;energy/=n;
-  return {energy,orderOK,winnerOK,gap12,span,leadChanges,overtakesPer:overtakes/n,
+  return {stopsPer:stops/n,energy,orderOK,winnerOK,gap12,span,leadChanges,overtakesPer:overtakes/n,
     lead50:leaderAt[.6]===winner,lead75:leaderAt[.8]===winner,lead90:leaderAt[.92]===winner,lateLead,lastT:Math.max(...crossT)/dur};
 }
 function evaluate(API,cfg){
@@ -145,3 +146,15 @@ function score3(API,opts){
   return {J,parts};
 }
 module.exports.score3=score3;
+
+// v4: score3 + "constant motion": penalise racers that stand still for >0.2 s
+function score4(API,opts){
+  const base=score3(API,opts);opts=opts||{};const seeds=Math.max(10,(opts.seeds||40)>>1),off=opts.off||0;
+  let pen=0;const allow={normal:0,chaos:.06,insane:.12};
+  for(const mode of ['normal','chaos','insane'])for(const [n,dur] of [[3,20],[6,20],[12,20],[6,10],[2,20]]){
+    let st=0;for(let s=1;s<=seeds;s++)st+=playRace(API,(s+off)*7919+n*131+dur+77,n,dur,mode).stopsPer;st/=seeds;
+    pen+=120*Math.pow(Math.max(0,st-allow[mode]),2)+ (mode==='normal'?30*st:0);
+  }
+  return {J:base.J-pen,parts:base.parts,pen};
+}
+module.exports.score4=score4;
